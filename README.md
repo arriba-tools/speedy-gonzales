@@ -31,8 +31,9 @@ cargo install --git https://github.com/arriba-tools/jira
 ```
 
 At the start of a session the plugin points Claude at `jira-arriba --skill`, the guide to its
-commands that the CLI prints for agents. When the CLI is missing or too old to list its skills, the
-plugin says so instead, until it is installed or upgraded.
+commands that the CLI prints for agents. The CLI also carries the skill for fixing a bug from a Jira
+issue, so ask Claude for it. When the CLI is missing or too old to list its skills, the plugin says
+so instead, until it is installed or upgraded.
 
 The TestRail skill calls the [testrail-arriba](https://github.com/arriba-tools/testrail) CLI.
 Download it from its [releases](https://github.com/arriba-tools/testrail/releases) and put it on
@@ -47,7 +48,6 @@ cargo install --git https://github.com/arriba-tools/testrail
 | Command | Description |
 |---------|-------------|
 | `/comment-cleanup` | Walk through changed comments and pick a writing variation |
-| `/fix-bug` | Fix a bug from a Jira issue |
 | `/jira-download-attachments` | Download all attachments and inline media from a Jira ticket |
 
 ## Skills
