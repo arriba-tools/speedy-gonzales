@@ -22,13 +22,17 @@ Dependabot PRs and triaging Dependabot security alerts, so ask Claude for either
 old to list its skills needs `gh extension upgrade arriba`, and the plugin says so until it is
 upgraded.
 
-The Jira commands call the [jira-arriba](https://github.com/arriba-tools/jira) CLI. Download it
+Jira work goes through the [jira-arriba](https://github.com/arriba-tools/jira) CLI. Download it
 from its [releases](https://github.com/arriba-tools/jira/releases) and put it on your `PATH`, or
 build it:
 
 ```bash
 cargo install --git https://github.com/arriba-tools/jira
 ```
+
+At the start of a session the plugin points Claude at `jira-arriba --skill`, the guide to its
+commands that the CLI prints for agents. When the CLI is missing or too old to list its skills, the
+plugin says so instead, until it is installed or upgraded.
 
 The TestRail skill calls the [testrail-arriba](https://github.com/arriba-tools/testrail) CLI.
 Download it from its [releases](https://github.com/arriba-tools/testrail/releases) and put it on
