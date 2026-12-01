@@ -60,7 +60,6 @@ plugin says so instead, until it is installed or upgraded.
 | `/diagram` | House style and grid-layout primitives for Python-rendered SVG and ASCII diagrams |
 | `/extract-asm` | Extract function assembly from an object or assembly file |
 | `/graph-data` | House style and shared SVG primitives for Python-rendered data graphs |
-| `/testrail` | TestRail CLI (`testrail-arriba`) commands for plans, runs, tests, cases, and results with per-step screenshots |
 
 ## Requirements
 
@@ -68,4 +67,4 @@ plugin says so instead, until it is installed or upgraded.
 - [gh-arriba](https://github.com/arriba-tools/gh-arriba) extension - GitHub work and the Dependabot skills, installed automatically
 - [jira-arriba](https://github.com/arriba-tools/jira) - Jira work and the bug fixing skill (optional)
 - [Atlassian CLI](https://developer.atlassian.com/cloud/acli/) (`acli`) - the login `jira-arriba` uses unless `JIRA_*` variables are set (optional)
-- [testrail-arriba](https://github.com/arriba-tools/testrail) - `/testrail` skill (optional)
+- [testrail-arriba](https://github.com/arriba-tools/testrail) - TestRail work (optional)
