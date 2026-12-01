@@ -48,7 +48,6 @@ cargo install --git https://github.com/arriba-tools/testrail
 | Command | Description |
 |---------|-------------|
 | `/comment-cleanup` | Walk through changed comments and pick a writing variation |
-| `/jira-download-attachments` | Download all attachments and inline media from a Jira ticket |
 
 ## Skills
 
