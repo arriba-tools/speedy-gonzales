@@ -35,13 +35,17 @@ commands that the CLI prints for agents. The CLI also carries the skill for fixi
 issue, so ask Claude for it. When the CLI is missing or too old to list its skills, the plugin says
 so instead, until it is installed or upgraded.
 
-The TestRail skill calls the [testrail-arriba](https://github.com/arriba-tools/testrail) CLI.
+TestRail work goes through the [testrail-arriba](https://github.com/arriba-tools/testrail) CLI.
 Download it from its [releases](https://github.com/arriba-tools/testrail/releases) and put it on
 your `PATH`, or build it:
 
 ```bash
 cargo install --git https://github.com/arriba-tools/testrail
 ```
+
+At the start of a session the plugin points Claude at `testrail-arriba --skill`, the guide to its
+commands that the CLI prints for agents. When the CLI is missing or too old to list its skills, the
+plugin says so instead, until it is installed or upgraded.
 
 ## Commands
 

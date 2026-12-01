@@ -1,5 +1,5 @@
 {
-  "description": "Install the gh-arriba extension that GitHub work goes through, and point the session at its guide and at the jira-arriba guide",
+  "description": "Install the gh-arriba extension that GitHub work goes through, and point the session at its guide and at the jira-arriba and testrail-arriba guides",
   "hooks": {
     "SessionStart": [
       {
@@ -15,6 +15,12 @@
             "type": "command",
             "command": "bash",
             "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/jira-arriba-guide.sh"],
+            "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "bash",
+            "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/testrail-arriba-guide.sh"],
             "timeout": 10
           }
         ]
