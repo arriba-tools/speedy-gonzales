@@ -16,6 +16,10 @@ plugin installs it at the start of a session when it is missing, or install it y
 gh extension install arriba-tools/gh-arriba
 ```
 
+At the start of a session the plugin also points Claude at `gh arriba --skill`, the guide to its
+commands that the extension prints for agents. An extension installed before the guide existed
+needs `gh extension upgrade arriba`, and the plugin says so until it is upgraded.
+
 The Jira commands call the [jira-arriba](https://github.com/arriba-tools/jira) CLI. Download it
 from its [releases](https://github.com/arriba-tools/jira/releases) and put it on your `PATH`, or
 build it:

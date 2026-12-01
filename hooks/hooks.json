@@ -1,9 +1,9 @@
 {
-  "description": "Install the gh-arriba extension that the GitHub commands call",
+  "description": "Install the gh-arriba extension that the GitHub commands call, and point the session at its guide",
   "hooks": {
     "SessionStart": [
       {
-        "matcher": "startup",
+        "matcher": "startup|clear|compact",
         "hooks": [
           {
             "type": "command",
