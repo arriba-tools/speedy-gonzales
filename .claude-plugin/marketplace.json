@@ -5,12 +5,12 @@
   },
   "metadata": {
     "description": "Claude Code marketplace plugin that speeds up everyday dev workflows.",
-    "version": "1.4.1"
+    "version": "1.4.2"
   },
   "plugins": [
     {
       "name": "arriba",
-      "version": "1.4.1",
+      "version": "1.4.2",
       "source": "./",
       "description": "Claude skills that speed up everyday dev workflows"
     }
