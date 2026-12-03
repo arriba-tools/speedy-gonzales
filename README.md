@@ -9,12 +9,6 @@ Claude Code marketplace plugin that speeds up everyday dev workflows.
 /plugin install arriba@speedy-gonzales
 ```
 
-## Commands
-
-| Command | Description |
-|---------|-------------|
-| `/comment-cleanup` | Walk through changed comments and pick a writing variation |
-
 ## Skills
 
 | Skill | Description |
