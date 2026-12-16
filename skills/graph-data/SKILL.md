@@ -13,10 +13,12 @@ light and dark mode.
 
 `data_graphs.py` beside this file is the canonical copy of the drawing primitives: palette,
 dark-mode map, `Svg`, `axes`, `marker`, `dodge_markers`, `better_hint`, `better_arrow`,
-`callout`, `legend`, `caption`, `bar_path`, `segment`, `nice_step`, `nice_ticks`,
-`nice_log_ticks`, `host_specs`, `footnote`, and number formatters (`pct`, `fmt_pct`, ...).
+`callout`, `legend`, `caption`, `bar_path`, `segment`, `heat_cell`, `heat_header`, `heat_key`,
+`nice_step`, `nice_ticks`, `nice_log_ticks`, `host_specs`, `footnote`, and number formatters
+(`pct`, `fmt_pct`, ...).
 
-Every chart has these four things:
+Every chart has these four things (a heatmap swaps the axes and the arrow for its headings
+and key, see Heatmaps):
 
 1. **SVG with light and dark mode.** Build it with `Svg` and colors from the module
    constants, `Svg.finish` adds the dark-mode swap.
@@ -75,6 +77,25 @@ Every chart has these four things:
 - Run point series through `dodge_markers` so equal values stay visible.
 - Use log axes (`(lo, hi, "log")` in `axes`) for values spanning more than about 10x.
 - Keep callouts few, two or three per chart, or nothing stands out.
+
+## Heatmaps
+
+Use a heatmap for a change against a baseline across a grid of configurations and inputs,
+such as an A/B timing of every function on every machine and compiler.
+
+- Draw each cell with `heat_cell`: green when better, red when worse, plain inside the
+  noise, darker from 10% and 25%. The caller decides what counts as past the noise, and the
+  subtitle states that rule.
+- Put the raw values behind each change in the cell's `tip`, such as both times and the
+  control's drift.
+- Head the columns with `heat_header`, a group name spanning its columns (the machine) over
+  each column's own name (the compiler). Row names sit left of the first panel only, with
+  thin `GRID` rules between groups of rows.
+- Name what better and worse mean in `heat_key`, e.g. `better="PR faster"`, and place it at
+  the top right.
+- Split the grid into panels, one per function or subject, rather than one wide table.
+- Show every panel at once. A grid too big for one page becomes several figures, never one
+  behind buttons or filters, which hide data.
 
 ## Text and numbers
 

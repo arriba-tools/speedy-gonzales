@@ -289,6 +289,74 @@ def segment(svg, x0, x1, y, h, fill, tip, label=None, ink=INK, stroke=None, opac
             break
 
 
+# Heatmap cells: green when better, red when worse, plain inside the noise
+HEAT_BETTER, HEAT_WORSE = SERIES[2], SERIES[7]
+# Fill opacity by size of change, largest step first
+HEAT_STEPS = ((25.0, "0.62"), (10.0, "0.40"), (0.0, "0.20"))
+
+
+def heat_cell(svg, x, y, w, h, change, real, tip, lower_better=True):
+    """One heatmap cell holding a percent change, colored only when real.
+
+    real says the change is past the noise; the caller decides that and states the
+    rule in the subtitle. The label is the change to a whole percent with a true
+    minus sign, bold from 10% on. tip is the hover title, give it the raw values
+    behind the change. Pass lower_better=False when a rise is better (throughput).
+    """
+    if real:
+        better = (change < 0) == lower_better
+        op = next(o for lim, o in HEAT_STEPS if abs(change) >= lim)
+        fill = f'fill="{HEAT_BETTER if better else HEAT_WORSE}" fill-opacity="{op}"'
+    else:
+        fill = f'fill="{SURFACE}"'
+    # One group holds the tip so hovering the label shows it too
+    svg.add(f'<g><title>{esc(tip)}</title>')
+    svg.add(f'<rect x="{x + 1:.1f}" y="{y + 1:.1f}" width="{w - 2}" height="{h - 2}" rx="3" '
+            f'{fill}/>')
+    label = f"{change:+.0f}%" if round(change) else "0%"
+    svg.text(x + w / 2, y + h / 2 + 4, label.replace("-", "\u2212"), size=10,
+             fill=INK if real else INK_SOFT, anchor="middle", tabular=True,
+             weight="bold" if real and abs(change) >= 10 else "normal")
+    svg.add("</g>")
+
+
+def heat_header(svg, x, y, cols, w):
+    """Two-level column headings over cells w wide: each group's name spans its
+    columns with a rule under it, each column's own name sits on the line below.
+
+    cols are (group, name) in column order, a group being consecutive equal names.
+    """
+    k = 0
+    while k < len(cols):
+        j = k
+        while j < len(cols) and cols[j][0] == cols[k][0]:
+            j += 1
+        svg.text(x + (k + j) / 2 * w, y, cols[k][0], size=11, fill=INK, anchor="middle")
+        if j - k > 1:
+            svg.line(x + k * w + 4, y + 4, x + j * w - 4, y + 4, GRID)
+        k = j
+    for k, (_, name) in enumerate(cols):
+        svg.text(x + (k + 0.5) * w, y + 16, name, size=10, anchor="middle")
+
+
+def heat_key(svg, right, y, better="faster", worse="slower"):
+    """Swatches for better, worse and within the noise, right-aligned at right, and
+    the opacity steps on the line below."""
+    x = right
+    svg.text(x, y, "plain: within noise", size=11, fill=INK, anchor="end")
+    x -= text_width("plain: within noise", 11) + 18
+    for label, color in ((worse, HEAT_WORSE), (better, HEAT_BETTER)):
+        svg.text(x, y, label, size=11, fill=INK, anchor="end")
+        x -= text_width(label, 11) + 6
+        for _, op in HEAT_STEPS:
+            x -= 14
+            svg.add(f'<rect x="{x:.1f}" y="{y - 10:.1f}" width="12" height="12" rx="2" '
+                    f'fill="{color}" fill-opacity="{op}"/>')
+        x -= 14
+    svg.text(right, y + 16, f"darker: {HEAT_STEPS[1][0]:.0f}% and {HEAT_STEPS[0][0]:.0f}% or more",
+             size=10, anchor="end")
+
+
 class Axis:
     """Maps data values onto one pixel span, linear or log."""
 
