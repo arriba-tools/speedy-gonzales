@@ -116,5 +116,6 @@ such as an A/B timing of every function on every machine and compiler.
 
 ## Checking a graph
 
-Open the SVG in a browser in both light and dark mode before committing it, and check that
-labels don't collide and every series has a legend entry or direct label.
+Open the SVG in a browser before committing it, and check that labels don't collide and every
+series has a legend entry or direct label. One color mode is enough, since dark mode only swaps
+colors. Check both only after adding a color or changing the background.
