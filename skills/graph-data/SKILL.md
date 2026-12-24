@@ -18,7 +18,7 @@ dark-mode map, `Svg`, `axes`, `marker`, `dodge_markers`, `better_hint`, `better_
 (`pct`, `fmt_pct`, ...).
 
 Every chart has these four things (a heatmap swaps the axes and the arrow for its headings
-and key, see Heatmaps):
+and key, see Heatmaps, and a chart with no better direction has no arrow):
 
 1. **SVG with light and dark mode.** Build it with `Svg` and colors from the module
    constants, `Svg.finish` adds the dark-mode swap.
@@ -26,8 +26,10 @@ and key, see Heatmaps):
    naming the quantity and its unit ("throughput (MB/s)", "compressed size (MiB)") and
    returns the scales for placing data. Say "lower is better" in the label when an axis is
    inverted from the usual sense.
-3. **A better/faster arrow.** Place it with `better_hint(svg, x, y, w, h, where)` using the
-   same plot box passed to `axes`:
+3. **A better/faster arrow**, when one direction is better, as for speed or size. Leave it
+   out of a chart that has none, such as a distribution or a physical quantity over time.
+   Place it with `better_hint(svg, x, y, w, h, where)` using the same plot box passed to
+   `axes`:
    - `"corner"`: diagonal at the top right inside the plot, when better is a corner
      (faster and smaller).
    - `"axis"`: horizontal, extending the x axis to the right, for a horizontal measure on
