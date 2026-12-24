@@ -19,6 +19,7 @@ INK = "#0b0b0b"
 INK_SOFT = "#52514e"
 GRID = "#e7e6e2"
 WARN = "#c98500"
+FILL_INK = "#111111"  # Text on a colored fill. It must differ from INK, which dark mode swaps.
 # Categorical slots in fixed order, assigned by series position, never cycled.
 # The neutral last slot is for a series of least interest, order inputs so.
 SERIES = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100",
@@ -267,13 +268,15 @@ def bar_path(x, y, w, h):
             f"a{r} {r} 0 0 1 {-r} {r} h{-(w - r):.1f} z")
 
 
-def segment(svg, x0, x1, y, h, fill, tip, label=None, ink=INK, stroke=None, opacity=None):
+def segment(svg, x0, x1, y, h, fill, tip, label=None, ink=None, stroke=None, opacity=None):
     """A stacked or timeline segment with a 2px surface gap after it, labeled when it fits.
 
     label is a list of candidate texts, longest first, the first that fits is
-    drawn. ink is the label color, pick it for contrast with fill, it doesn't
-    change with the theme since it sits on the fill, not the surface.
+    drawn. ink is the label color, pick it for contrast with fill. The default
+    doesn't change with the theme since it sits on the fill, except over a
+    see-through fill, where the surface shows.
     """
+    ink = ink or (FILL_INK if opacity is None else INK)
     w = x1 - x0
     if w < 0.5:
         return
