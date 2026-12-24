@@ -51,8 +51,8 @@ and key, see Heatmaps, and a chart with no better direction has no arrow):
 - Vendor it into the repo's scripts directory as `data_graphs.py`, unchanged, and import
   from it. Never copy individual functions into a graph script.
 - A change to a primitive goes into the canonical copy first, then gets copied out to every
-  repo that vendors it. If a vendored copy differs from the canonical one, reconcile them
-  before editing either.
+  repo that vendors it. Reconcile a vendored copy that differs only when the task is to change
+  the primitives. To draw a graph, use the repo's copy as it is.
 - Data loading, row parsing, and panel layout are specific to each repo and stay in its own
   scripts. Only drawing primitives used by more than one repo belong in `data_graphs.py`.
 
