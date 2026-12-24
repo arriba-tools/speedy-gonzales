@@ -346,8 +346,8 @@ def heat_header(svg, x, y, cols, w):
         svg.text(x + (k + 0.5) * w, y + 16, name, size=10, anchor="middle")
 
 
-def heat_key(svg, right, y, better="faster", worse="slower"):
-    """Swatches for better, worse and within the noise, right-aligned at right, and
+def heat_key(svg, right, y, better="faster", worse="slower", plain="within noise"):
+    """Swatches for better, worse and what a plain cell means, right-aligned at right, and
     the opacity steps on the line below."""
     # One text run, as in legend, so the swatches stay beside their labels
     run = ""
@@ -357,7 +357,7 @@ def heat_key(svg, right, y, better="faster", worse="slower"):
             run += (f'<tspan dx="{gap}" font-size="15" fill="{color}" fill-opacity="{op}">'
                     f'\u25a0</tspan>')
         run += f'<tspan dx="5" fill="{INK}">{esc(label)}</tspan>'
-    run += f'<tspan dx="18" fill="{INK}">plain: within noise</tspan>'
+    run += f'<tspan dx="18" fill="{INK}">plain: {esc(plain)}</tspan>'
     svg.add(f'<text x="{right:.1f}" y="{y}" font-size="11" text-anchor="end">{run}</text>')
     svg.text(right, y + 16, f"darker: {HEAT_STEPS[1][0]:.0f}% and {HEAT_STEPS[0][0]:.0f}% or more",
              size=10, anchor="end")
