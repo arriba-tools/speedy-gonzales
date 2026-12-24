@@ -68,5 +68,6 @@ Both renderers print a warning to stderr when two edges line up and read as one,
 collides with something, and when the ASCII runs wider than 100 columns. Fix every warning by
 moving nodes or shortening labels, then render again.
 
-Then open the SVG in a browser and look it over. One color mode is enough, since dark mode only
-swaps colors. Fix what you find by moving nodes, never by editing the SVG.
+Then render the SVG with `render_svg.py` from the graph-data skill and look it over. One color
+mode is enough, since dark mode only swaps colors. Fix what you find by moving nodes, never by
+editing the SVG.
