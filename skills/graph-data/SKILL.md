@@ -94,7 +94,8 @@ such as an A/B timing of every function on every machine and compiler.
   each column's own name (the compiler). Row names sit left of the first panel only, with
   thin `GRID` rules between groups of rows.
 - Name what better and worse mean in `heat_key`, e.g. `better="PR faster"`, and place it at
-  the top right.
+  the top right. When a cell can be plain for another reason than noise, such as rounds that
+  disagree, say so with `plain="unclear"`.
 - Split the grid into panels, one per function or subject, rather than one wide table.
 - Show every panel at once. A grid too big for one page becomes several figures, never one
   behind buttons or filters, which hide data.
