@@ -12,6 +12,7 @@ import math
 import platform
 import subprocess
 import sys
+import textwrap
 
 SURFACE = "#fcfcfb"
 INK = "#0b0b0b"
@@ -502,18 +503,24 @@ def host_specs():
 def footnote(svg, sources, machine, warnings, body_bottom, repo_url=None):
     """Source, machine, warning, and repository lines below the body, returns the height.
 
-    sources are short "name version" strings for each series' origin.
+    sources are short "name version" strings for each series' origin. They wrap to
+    the chart's width, and the repository link takes its own line when it needs one.
     """
-    note = "  ·  ".join(sources + ([machine] if machine else []))
-    two_lines = machine and len(note) > 155
-    height = body_bottom + 28 + (14 if two_lines else 0) + (16 if warnings else 0)
-    y = height - 12
-    if two_lines:
-        svg.text(16, y, machine, size=10)
-        y -= 14
-        svg.text(16, y, "  ·  ".join(sources), size=10)
-    else:
-        svg.text(16, y, note, size=10)
+    room = svg.w - 32
+    link = repo_url.removeprefix("https://") if repo_url else ""
+    link_room = text_width(link, 10) + 16 if link else 0
+    lines = ["  ·  ".join(sources + ([machine] if machine else []))]
+    if text_width(lines[0], 10) + link_room > room:
+        chars = int(room / text_width(" ", 10))
+        lines = [line.strip(" ·") for part in ("  ·  ".join(sources), machine) if part
+                 for line in textwrap.wrap(part, chars)] or [""]
+        if text_width(lines[-1], 10) + link_room > room:
+            lines.append("")
+    height = body_bottom + 28 + 14 * (len(lines) - 1) + (16 if warnings else 0)
+    y = height - 12 - 14 * (len(lines) - 1)
+    for k, line in enumerate(lines):
+        if line:
+            svg.text(16, y + 14 * k, line, size=10)
 
     # Warning badge above the footnote, never color alone
     if warnings:
@@ -521,9 +528,9 @@ def footnote(svg, sources, machine, warnings, body_bottom, repo_url=None):
         svg.text(30, y - 16, " · ".join(warnings), size=10)
 
     # Repository link on the bottom line
-    if repo_url:
+    if link:
         svg.add(f'<a href="{repo_url}"><text x="{svg.w - 16}" y="{height - 12}" '
                 f'font-size="10" fill="{INK_SOFT}" text-anchor="end" '
-                f'text-decoration="underline">{esc(repo_url.removeprefix("https://"))}'
+                f'text-decoration="underline">{esc(link)}'
                 f'</text></a>')
     return height
