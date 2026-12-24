@@ -118,6 +118,13 @@ such as an A/B timing of every function on every machine and compiler.
 
 ## Checking a graph
 
-Open the SVG in a browser before committing it, and check that labels don't collide and every
-series has a legend entry or direct label. One color mode is enough, since dark mode only swaps
-colors. Check both only after adding a color or changing the background.
+Render the SVG before committing it, and check that labels don't collide and every series has a
+legend entry or direct label:
+
+```
+python3 <this skill's folder>/render_svg.py FILE.svg
+```
+
+It prints the path of a PNG the size of the graph, drawn with headless Chrome. `qlmanage` crops
+wide graphs. One color mode is enough, since dark mode only swaps colors. Check `--dark` too only
+after adding a color or changing the background.
