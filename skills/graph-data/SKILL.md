@@ -80,6 +80,20 @@ and key, see Heatmaps, and a chart with no better direction has no arrow):
 - Use log axes (`(lo, hi, "log")` in `axes`) for values spanning more than about 10x.
 - Keep callouts few, two or three per chart, or nothing stands out.
 
+## Part of a larger range
+
+A graph of part of the data, or one stretched by a log axis, doesn't show where that part sits
+in the whole. When the data goes further than the graph:
+
+- Draw the whole range first, with the enlarged part shaded and labeled ("enlarged in 2").
+- Keep the same vertical scale in every panel, so the curve is recognizable from one to the next.
+- Change one thing per panel, the range or the kind of scale. If both must change, put a panel
+  with an ordinary scale between them.
+- Label ticks with the quantity itself (3.001), not its distance from a limit (0.001).
+- Say in the subtitle how the scale runs, such as "each step left is ten times closer to 3".
+
+A graph that already shows the whole range needs one panel.
+
 ## Heatmaps
 
 Use a heatmap for a change against a baseline across a grid of configurations and inputs,
@@ -146,6 +160,8 @@ Then open both images and read the graph as someone who sees nothing else:
   hold in both modes.
 - **The graph is right.** Units, scales, the better arrow and the direction of the colors agree with
   the table on stdout. Check a few values against it.
+- **The graph has a place.** Its reader can tell which part of the data it shows, and panels of the
+  same curve look like the same curve (see Part of a larger range).
 - **The graph is useful.** Say in one sentence what it tells the reader. If you can't, or that
   sentence would do on its own, change the graph or leave it out.
 
