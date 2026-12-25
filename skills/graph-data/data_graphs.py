@@ -392,8 +392,8 @@ def heat_key(svg, right, y, better="faster", worse="slower", plain="within noise
                         f'\u25a0</tspan>')
             run += f'<tspan dx="5" fill="{INK}">{esc(label)}</tspan>'
     svg.add(f'<text x="{right:.1f}" y="{y}" font-size="11" text-anchor="end">{run}</text>')
-    svg.text(right, y + 16, f"darker: {HEAT_STEPS[1][0]:.0f}% and {HEAT_STEPS[0][0]:.0f}% or more",
-             size=10, anchor="end")
+    svg.text(right, y + 16, f"stronger color: {HEAT_STEPS[1][0]:.0f}% and "
+             f"{HEAT_STEPS[0][0]:.0f}% or more", size=10, anchor="end")
 
 
 class Axis:

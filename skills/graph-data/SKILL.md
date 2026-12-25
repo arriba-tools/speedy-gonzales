@@ -86,7 +86,7 @@ Use a heatmap for a change against a baseline across a grid of configurations an
 such as an A/B timing of every function on every machine and compiler.
 
 - Draw each cell with `heat_cell`: green when better, red when worse, plain inside the
-  noise, darker from 10% and 25%. The caller decides what counts as past the noise, and the
+  noise, stronger from 10% and 25%. The caller decides what counts as past the noise, and the
   subtitle states that rule.
 - For timings over several rounds, count a change as real when the fastest halves of the two
   builds' rounds don't overlap. Don't pair the rounds up and count how many agree: other jobs
