@@ -125,13 +125,28 @@ such as an A/B timing of every function on every machine and compiler.
 
 ## Checking a graph
 
-Render the SVG before committing it, and check that labels don't collide and every series has a
-legend entry or direct label:
+Look at every graph you draw or redraw before committing, posting or showing it. A script that
+ran, or numbers that match, say nothing about how the graph reads. Render it in light and dark mode:
 
 ```
 python3 <this skill's folder>/render_svg.py FILE.svg
+python3 <this skill's folder>/render_svg.py --dark FILE.svg
 ```
 
-It prints the path of a PNG the size of the graph, drawn with headless Chrome. `qlmanage` crops
-wide graphs. One color mode is enough, since dark mode only swaps colors. Check `--dark` too only
-after adding a color or changing the background.
+Each prints the path of an image the size of the graph, drawn with headless Chrome. `qlmanage`
+crops wide graphs. The images are only for checking, the graph itself switches modes.
+
+Then open both images and read the graph as someone who sees nothing else:
+
+- **Labels fit.** None collide, run off an edge or cover data, and no mark hides another. Every
+  series has a legend entry or direct label.
+- **Labels make sense.** The title names what was measured and what it is compared with. No label
+  is a file name, a variable or a build tag that the reader wouldn't know. The key explains every
+  look a cell or mark has, and nothing that isn't in the graph. Words such as "darker" have to
+  hold in both modes.
+- **The graph is right.** Units, scales, the better arrow and the direction of the colors agree with
+  the table on stdout. Check a few values against it.
+- **The graph is useful.** Say in one sentence what it tells the reader. If you can't, or that
+  sentence would do on its own, change the graph or leave it out.
+
+Fix what fails, then render it and look again.
