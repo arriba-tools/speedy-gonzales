@@ -128,6 +128,8 @@ class Svg:
             f'font-family="system-ui, sans-serif">',
             f'<style>@media (prefers-color-scheme: dark){{{rules}}}</style>',
             f'<rect width="{self.w}" height="{height}" fill="{self.surface}"/>']
+        if any("url(#heat-" in p for p in parts):
+            header.append(heat_stripes())
         return "\n".join(header + parts + ["</svg>"]) + "\n"
 
 
@@ -302,27 +304,48 @@ HEAT_BETTER, HEAT_WORSE = SERIES[2], SERIES[7]
 HEAT_STEPS = ((25.0, "0.62"), (10.0, "0.40"), (0.0, "0.20"))
 
 
-def heat_cell(svg, x, y, w, h, change, real, tip, lower_better=True):
+def heat_stripes():
+    """Diagonal stripe fills for unconfirmed cells, fainter than the lightest solid step."""
+    return "<defs>" + "".join(
+        f'<pattern id="heat-{name}" width="10" height="10" patternUnits="userSpaceOnUse" '
+        f'patternTransform="rotate(45)"><rect width="5" height="10" fill="{color}" '
+        f'fill-opacity="0.15"/></pattern>'
+        for name, color in (("better", HEAT_BETTER), ("worse", HEAT_WORSE))) + "</defs>"
+
+
+def heat_cell(svg, x, y, w, h, change, real, tip, lower_better=True, floor=None):
     """One heatmap cell holding a percent change, colored only when real.
 
     real says the change is past the noise; the caller decides that and states the
     rule in the subtitle. The label is the change to a whole percent with a true
     minus sign, bold from 10% on. tip is the hover title, give it the raw values
     behind the change. Pass lower_better=False when a rise is better (throughput).
+
+    floor leaves no cell plain: a change that rounds to under that many percent is gray
+    and shows a decimal, and a larger one that isn't real is striped. Give heat_key the
+    same floor.
     """
-    if real:
-        better = (change < 0) == lower_better
+    better = (change < 0) == lower_better
+    small = floor is not None and round(abs(change), 1) < floor
+    if small:
+        real = False
+        fill = f'fill="{GRID}"'
+    elif real:
         op = next(o for lim, o in HEAT_STEPS if abs(change) >= lim)
         fill = f'fill="{HEAT_BETTER if better else HEAT_WORSE}" fill-opacity="{op}"'
+    elif floor is not None:
+        fill = f'fill="url(#heat-{"better" if better else "worse"})"'
     else:
         fill = f'fill="{SURFACE}"'
     # One group holds the tip so hovering the label shows it too
     svg.add(f'<g><title>{esc(tip)}</title>')
     svg.add(f'<rect x="{x + 1:.1f}" y="{y + 1:.1f}" width="{w - 2}" height="{h - 2}" rx="3" '
             f'{fill}/>')
-    label = f"{change:+.0f}%" if round(change) else "0%"
+    digits = 1 if small else 0
+    label = f"{change:+.{digits}f}%" if round(change, digits) else "0%"
     svg.text(x + w / 2, y + h / 2 + 4, label.replace("-", "\u2212"), size=10,
-             fill=INK if real else INK_SOFT, anchor="middle", tabular=True,
+             fill=INK_SOFT if small or (floor is None and not real) else INK,
+             anchor="middle", tabular=True,
              weight="bold" if real and abs(change) >= 10 else "normal")
     svg.add("</g>")
 
@@ -346,9 +369,11 @@ def heat_header(svg, x, y, cols, w):
         svg.text(x + (k + 0.5) * w, y + 16, name, size=10, anchor="middle")
 
 
-def heat_key(svg, right, y, better="faster", worse="slower", plain="within noise"):
+def heat_key(svg, right, y, better="faster", worse="slower", plain="within noise",
+             floor=None):
     """Swatches for better, worse and what a plain cell means, right-aligned at right, and
-    the opacity steps on the line below."""
+    the opacity steps on the line below. With floor, as in heat_cell, the striped and gray
+    cells take the place of the plain one."""
     # One text run, as in legend, so the swatches stay beside their labels
     run = ""
     for label, color in ((better, HEAT_BETTER), (worse, HEAT_WORSE)):
@@ -357,7 +382,15 @@ def heat_key(svg, right, y, better="faster", worse="slower", plain="within noise
             run += (f'<tspan dx="{gap}" font-size="15" fill="{color}" fill-opacity="{op}">'
                     f'\u25a0</tspan>')
         run += f'<tspan dx="5" fill="{INK}">{esc(label)}</tspan>'
-    run += f'<tspan dx="18" fill="{INK}">plain: {esc(plain)}</tspan>'
+    if floor is None:
+        run += f'<tspan dx="18" fill="{INK}">plain: {esc(plain)}</tspan>'
+    else:
+        for label, fills in (("unconfirmed", ("url(#heat-better)", "url(#heat-worse)")),
+                             (f"under {floor:g}%", (GRID,))):
+            for k, fill in enumerate(fills):
+                run += (f'<tspan dx="{1 if k else 18}" font-size="15" fill="{fill}">'
+                        f'\u25a0</tspan>')
+            run += f'<tspan dx="5" fill="{INK}">{esc(label)}</tspan>'
     svg.add(f'<text x="{right:.1f}" y="{y}" font-size="11" text-anchor="end">{run}</text>')
     svg.text(right, y + 16, f"darker: {HEAT_STEPS[1][0]:.0f}% and {HEAT_STEPS[0][0]:.0f}% or more",
              size=10, anchor="end")

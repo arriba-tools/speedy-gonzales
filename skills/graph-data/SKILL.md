@@ -88,6 +88,9 @@ such as an A/B timing of every function on every machine and compiler.
 - Draw each cell with `heat_cell`: green when better, red when worse, plain inside the
   noise, darker from 10% and 25%. The caller decides what counts as past the noise, and the
   subtitle states that rule.
+- Pass `floor=1` to `heat_cell` and `heat_key` when the grid mixes changes too small to matter
+  with larger ones that aren't confirmed. The first turn gray, the second striped, and no cell
+  is left plain, which reads as missing.
 - Put the raw values behind each change in the cell's `tip`, such as both times and the
   control's drift.
 - Head the columns with `heat_header`, a group name spanning its columns (the machine) over
