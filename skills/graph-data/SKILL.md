@@ -88,6 +88,9 @@ such as an A/B timing of every function on every machine and compiler.
 - Draw each cell with `heat_cell`: green when better, red when worse, plain inside the
   noise, darker from 10% and 25%. The caller decides what counts as past the noise, and the
   subtitle states that rule.
+- For timings over several rounds, count a change as real when the fastest halves of the two
+  builds' rounds don't overlap. Don't pair the rounds up and count how many agree: other jobs
+  only ever slow a round, so a disturbed round of one build loses to a clean one of the other.
 - Pass `floor=1` to `heat_cell` and `heat_key` when the grid mixes changes too small to matter
   with larger ones that aren't confirmed. The first turn gray, the second striped, and no cell
   is left plain, which reads as missing.
