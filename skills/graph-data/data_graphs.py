@@ -461,7 +461,7 @@ def dot_axis(ratios, p0, p1):
     else:
         pad = (hi - lo) * 0.06 or 0.01
         axis = Axis(lo - pad, hi + pad, p0, p1)
-        ticks = [1 + t / 100 for t in nice_ticks((axis.lo - 1) * 100, (axis.hi - 1) * 100, 6)]
+        ticks = [1 + t / 100 for t in nice_ticks((axis.lo - 1) * 100, (axis.hi - 1) * 100, 10)]
     return axis, ticks
 
 
