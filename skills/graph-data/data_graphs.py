@@ -536,22 +536,25 @@ def host_specs():
     return ""
 
 
-def footnote(svg, sources, machine, warnings, body_bottom, repo_url=None):
+def footnote(svg, sources, machine, warnings, body_bottom, repo_url=None, command=None):
     """Source, machine, warning, and repository lines below the body, returns the height.
 
     sources are short "name version" strings for each series' origin. They wrap to
     the chart's width, and the repository link takes its own line when it needs one.
+    command is what a reader runs to get the data again, on a line of its own.
     """
     room = svg.w - 32
     link = repo_url.removeprefix("https://") if repo_url else ""
     link_room = text_width(link, 10) + 16 if link else 0
+    chars = int(room / text_width(" ", 10))
     lines = ["  ·  ".join(sources + ([machine] if machine else []))]
-    if text_width(lines[0], 10) + link_room > room:
-        chars = int(room / text_width(" ", 10))
+    if text_width(lines[0], 10) + (0 if command else link_room) > room:
         lines = [line.strip(" ·") for part in ("  ·  ".join(sources), machine) if part
                  for line in textwrap.wrap(part, chars)] or [""]
-        if text_width(lines[-1], 10) + link_room > room:
-            lines.append("")
+    if command:
+        lines += textwrap.wrap(f"reproduce: {command}", chars, break_on_hyphens=False)
+    if text_width(lines[-1], 10) + link_room > room:
+        lines.append("")
     height = body_bottom + 28 + 14 * (len(lines) - 1) + (16 if warnings else 0)
     y = height - 12 - 14 * (len(lines) - 1)
     for k, line in enumerate(lines):
