@@ -13,9 +13,9 @@ light and dark mode.
 
 `data_graphs.py` beside this file is the canonical copy of the drawing primitives: palette,
 dark-mode map, `Svg`, `axes`, `marker`, `dodge_markers`, `better_hint`, `better_arrow`,
-`callout`, `legend`, `caption`, `bar_path`, `segment`, `heat_cell`, `heat_header`, `heat_key`,
-`nice_step`, `nice_ticks`, `nice_log_ticks`, `host_specs`, `footnote`, and number formatters
-(`pct`, `fmt_pct`, ...).
+`dot_table`, `callout`, `legend`, `caption`, `bar_path`, `segment`, `heat_cell`, `heat_header`,
+`heat_key`, `nice_step`, `nice_ticks`, `nice_log_ticks`, `host_specs`, `footnote`, and number
+formatters (`pct`, `fmt_pct`, ...).
 
 Every chart has these four things (a heatmap swaps the axes and the arrow for its headings
 and key, see Heatmaps, and a chart with no better direction has no arrow):
@@ -119,6 +119,21 @@ such as an A/B timing of every function on every machine and compiler.
 - Split the grid into panels, one per function or subject, rather than one wide table.
 - Show every panel at once. A grid too big for one page becomes several figures, never one
   behind buttons or filters, which hide data.
+
+## Dot plot with a table
+
+Use `dot_table` for several tools against one baseline across a list of inputs, such as the time
+of five libraries per file. Each row holds a dot per tool and the values behind the dots. It draws
+its own axis, arrow and legend.
+
+- Never cut a value off at the edge of the scale. `dot_table` widens the scale to fit every value
+  and turns to a log one past 10x.
+- Show a failed or missing result as such, by giving its reason as the value ("failed").
+- A total covers only the inputs every tool finished, and says how many ("All 11 of 12"). Say in
+  the subtitle when a few large inputs make up most of it.
+- Order the rows by the main tool's change, or by a property of the inputs, and name the order in
+  the subtitle.
+- Compare like with like. Tools that trade speed for size need both, in two tables or a scatter.
 
 ## Text and numbers
 
