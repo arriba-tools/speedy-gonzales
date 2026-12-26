@@ -21,4 +21,5 @@ Claude Code marketplace plugin that speeds up everyday dev workflows.
 
 - Python 3 - `/diagram` and `/graph-data`
 - Chrome, Chromium, or Edge - checking what `/diagram` and `/graph-data` draw
+- [gh-arriba](https://github.com/arriba-tools/gh-arriba) - attaching a graph on GitHub, optional
 - `objdump` or `llvm-objdump` - `/extract-asm`

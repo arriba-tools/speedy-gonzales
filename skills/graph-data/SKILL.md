@@ -9,6 +9,10 @@ Graphs are self-contained SVGs written by standard-library-only Python scripts, 
 matplotlib or other packages. They render on GitHub (READMEs, PR comments, gists) in both
 light and dark mode.
 
+Commit, attach and post the SVG itself. Only the SVG follows the reader's light or dark mode. On
+GitHub, `gh arriba upload FILE.svg` uploads one and prints the markdown to put in a PR, issue or
+discussion. It needs the gh-arriba extension (`gh extension install arriba-tools/gh-arriba`).
+
 ## Shared primitives
 
 `data_graphs.py` beside this file is the canonical copy of the drawing primitives: palette,
@@ -163,7 +167,7 @@ python3 <this skill's folder>/render_svg.py --dark FILE.svg
 ```
 
 Each prints the path of an image the size of the graph, drawn with headless Chrome. `qlmanage`
-crops wide graphs. The images are only for checking, the graph itself switches modes.
+crops wide graphs. The images are only for you to look at, post the SVG.
 
 Then open both images and read the graph as someone who sees nothing else:
 
