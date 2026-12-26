@@ -131,7 +131,7 @@ such as an A/B timing of every function on every machine and compiler.
   (1.23x).
 - Every graph ends with `footnote`: what produced each series (name and version or commit),
   the machine specs from `host_specs` plus anything the data records, and the repository
-  link.
+  link. Pass `command` when one command gets the data again.
 - Conditions that make the numbers suspect (high load, CPU scaling, debug builds, noisy
   rows above 3% CV, skipped inputs) go in the footnote's warnings, which draws a ⚠ badge.
   Never signal a warning by color alone.
