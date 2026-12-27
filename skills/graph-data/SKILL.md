@@ -17,7 +17,8 @@ discussion. It needs the gh-arriba extension (`gh extension install arriba-tools
 
 `data_graphs.py` beside this file is the canonical copy of the drawing primitives: palette,
 dark-mode map, `Svg`, `axes`, `line_graph`, `marker`, `dodge_markers`, `better_hint`, `better_arrow`,
-`dot_table`, `bar_table`, `callout`, `legend`, `caption`, `bar_path`, `segment`, `heat_cell`,
+`dot_table`, `bar_table`, `callout`, `outline`, `legend`, `caption`, `bar_path`, `segment`,
+`heat_cell`,
 `heat_header`, `heat_key`, `run_strips`, `nice_step`, `nice_ticks`, `nice_log_ticks`, `host_specs`,
 `footnote`,
 and number formatters (`pct`, `fmt_pct`, ...).
@@ -51,7 +52,8 @@ their headings and key, and a chart with no better direction has no arrow):
    (`label="better*"`) and explain it in the panel subtitle. Use `better_arrow` with
    explicit coordinates only when none of the placements fit.
 4. **Points of interest marked.** Use `callout` to ring and label what the reader should
-   notice: the regression, the winner, the crossover, the default setting.
+   notice: the regression, the winner, the crossover, the default setting. Use `outline` when
+   that is a stretch of a curve: the sizes that got slower, the range others have measured.
 
 - Vendor it into the repo's scripts directory as `data_graphs.py`, unchanged, and import
   from it. Never copy individual functions into a graph script.
@@ -83,7 +85,11 @@ their headings and key, and a chart with no better direction has no arrow):
   value. Use `marker`, and a second variable gets a shape from `SHAPES`, not another color.
 - Run point series through `dodge_markers` so equal values stay visible.
 - Use log axes (`(lo, hi, "log")` in `axes`) for values spanning more than about 10x.
-- Keep callouts few, two or three per chart, or nothing stands out.
+- Keep callouts and outlines few, two or three per chart, or nothing stands out.
+- Give the range in an `outline`'s label ("10 to 200 files"). The line runs `r` pixels past the
+  first and last points, so where points are dense it takes in a few more.
+- `outline` hides nothing under it, so it can be drawn before or after the data. Its color,
+  `OUTLINE`, is kept for outlines and is no series' color.
 
 ## Part of a larger range
 
