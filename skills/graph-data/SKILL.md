@@ -17,12 +17,12 @@ discussion. It needs the gh-arriba extension (`gh extension install arriba-tools
 
 `data_graphs.py` beside this file is the canonical copy of the drawing primitives: palette,
 dark-mode map, `Svg`, `axes`, `marker`, `dodge_markers`, `better_hint`, `better_arrow`,
-`dot_table`, `callout`, `legend`, `caption`, `bar_path`, `segment`, `heat_cell`, `heat_header`,
-`heat_key`, `nice_step`, `nice_ticks`, `nice_log_ticks`, `host_specs`, `footnote`, and number
-formatters (`pct`, `fmt_pct`, ...).
+`dot_table`, `bar_table`, `callout`, `legend`, `caption`, `bar_path`, `segment`, `heat_cell`,
+`heat_header`, `heat_key`, `nice_step`, `nice_ticks`, `nice_log_ticks`, `host_specs`, `footnote`,
+and number formatters (`pct`, `fmt_pct`, ...).
 
-Every chart has these four things (a heatmap swaps the axes and the arrow for its headings
-and key, see Heatmaps, and a chart with no better direction has no arrow):
+Every chart has these four things (a heatmap and a `bar_table` swap the axes and the arrow for
+their headings and key, and a chart with no better direction has no arrow):
 
 1. **SVG with light and dark mode.** Build it with `Svg` and colors from the module
    constants, `Svg.finish` adds the dark-mode swap.
@@ -138,6 +138,22 @@ its own axis, arrow and legend.
 - Order the rows by the main tool's change, or by a property of the inputs, and name the order in
   the subtitle.
 - Compare like with like. Tools that trade speed for size need both, in two tables or a scatter.
+
+## Bars with every run
+
+Use `bar_table` for a build against its baseline, or a few builds, on workloads that were each run
+several times. A bar is the median, and the dots around its end are the runs, so the reader sees
+whether a change is larger than the spread. It draws its own headings, which say which way is
+better, and a line that explains the bars and dots.
+
+- Pass every run. The scale stretches to fit a slow one, so never drop it to make the bars longer.
+- Draw the key at the top right with `legend(svg, right, y, zip(builds, SERIES), mark="■")`, in the
+  same order as `builds`, the baseline first.
+- Each row has its own scale. When the reader should compare rows with each other, use a chart with
+  one axis instead.
+- When the dots of two builds overlap, the change may be noise. Judge it by the fastest halves, as
+  for a heatmap, and say in the subtitle which changes aren't confirmed.
+- Show a failed or missing result by giving its reason in place of the runs ("failed").
 
 ## Text and numbers
 
