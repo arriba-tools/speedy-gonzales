@@ -16,7 +16,7 @@ discussion. It needs the gh-arriba extension (`gh extension install arriba-tools
 ## Shared primitives
 
 `data_graphs.py` beside this file is the canonical copy of the drawing primitives: palette,
-dark-mode map, `Svg`, `axes`, `marker`, `dodge_markers`, `better_hint`, `better_arrow`,
+dark-mode map, `Svg`, `axes`, `line_graph`, `marker`, `dodge_markers`, `better_hint`, `better_arrow`,
 `dot_table`, `bar_table`, `callout`, `legend`, `caption`, `bar_path`, `segment`, `heat_cell`,
 `heat_header`, `heat_key`, `nice_step`, `nice_ticks`, `nice_log_ticks`, `host_specs`, `footnote`,
 and number formatters (`pct`, `fmt_pct`, ...).
@@ -97,6 +97,22 @@ in the whole. When the data goes further than the graph:
 - Say in the subtitle how the scale runs, such as "each step left is ten times closer to 3".
 
 A graph that already shows the whole range needs one panel.
+
+## Lines by size
+
+Use `line_graph` to show how a build and its baseline scale with a quantity such as input size,
+thread count or number of files. Each line's label carries its last value and the change against the
+baseline there. It draws its own axes, arrow and labels.
+
+- Measure at four sizes or more, and include the largest one people use. Two points can't show a
+  curve.
+- Give things measured in the same way, such as two kinds of scan, as rows of one graph. Things with
+  different units need a graph each.
+- Leave out a size a build failed at, which leaves a gap in its line, and say why in the warnings.
+- For sizes that double from 1 to 64 pass `xaxis=(0.8, 80, "log")`, or the small ones crowd
+  together. The room at both ends keeps the first and last markers off the axis.
+- The label tells the change at the largest size only. When the change differs a lot by size, say so
+  in the subtitle.
 
 ## Heatmaps
 

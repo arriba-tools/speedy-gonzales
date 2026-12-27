@@ -452,6 +452,107 @@ def axes(svg, x, y, w, h, xaxis, yaxis, xlabel, ylabel, xfmt=str, yfmt=str):
     return xmap, ymap
 
 
+LABEL_GAP = 28
+
+
+def spread_labels(ys, lo, hi):
+    """The label positions ys moved LABEL_GAP apart, in the same order and within lo to hi."""
+    order = sorted(range(len(ys)), key=lambda i: ys[i])
+    if LABEL_GAP * (len(ys) - 1) > hi - lo:
+        raise ValueError(f"no room for the labels, make h at least "
+                         f"{LABEL_GAP * (len(ys) - 1) + 1}")
+    out = list(ys)
+    for a, b in zip(order, order[1:]):
+        out[b] = max(out[b], out[a] + LABEL_GAP)
+    edge = hi
+    for i in reversed(order):
+        out[i] = min(out[i], edge)
+        edge = out[i] - LABEL_GAP
+    return out
+
+
+def line_graph(svg, x, y, w, h, rows, builds, measure, xlabel, xfmt, yfmt, lower_better=True,
+               better="faster", xaxis=None):
+    """Each build's values along a quantity such as input size as a line, its change at the end.
+
+    rows are (label, {build: {x: value}}), one for each thing measured. builds are names in order,
+    the first being the baseline, which is gray. Color tells builds apart and marker shape tells
+    rows apart. A line has a gap where its build has no value but another has.
+
+    measure names the value ("time per pass"), and xfmt and yfmt format an x and a value with their
+    units. The value axis starts at zero, and turns to a log one when values span more than 10x.
+    xaxis is as in axes, by default from zero to the largest x.
+
+    x and w take in the labels on both sides, and h is the height of the plot alone. Draws its own
+    axes, better arrow and line labels, which need no legend. Returns the bottom.
+    """
+    if not 2 <= len(builds) <= len(SERIES) or len(rows) > len(SHAPES):
+        raise ValueError(f"needs 2 to {len(SERIES)} builds and at most {len(SHAPES)} rows")
+    base = builds[0]
+    lines = [(f"{n}, {label}" if len(rows) > 1 else n, SERIES[j - 1], shape, values[n],
+              values.get(base, {}) if j else {})
+             for (label, values), shape in zip(rows, SHAPES)
+             for j, n in enumerate(builds) if values.get(n)]
+    xs = sorted({k for line in lines for k in line[3]})
+    drawn = [v for line in lines for v in line[3].values()]
+    lo, hi = min(drawn), max(drawn)
+    log = lo > 0 and hi / lo > 10
+    if log:
+        yaxis = (10.0 ** math.floor(math.log10(lo)), 10.0 ** math.ceil(math.log10(hi)), "log")
+    elif lo >= 0:
+        step = nice_step(hi or 1, 4)
+        yaxis = (0, math.ceil(hi / step) * step or step)
+    else:
+        raise ValueError("the axis starts at zero, so no value can be negative")
+
+    def tick(v):
+        # Over several powers of ten only those are labeled, the lines between them stay
+        whole = abs(math.log10(v) - round(math.log10(v))) < 1e-9 if log else True
+        return yfmt(v) if whole or yaxis[1] / yaxis[0] < 1000 else ""
+
+    ends = []
+    for name, color, shape, values, before in lines:
+        last = max(values)
+        note = yfmt(values[last]) + (f" at {xfmt(last)}" if last != xs[-1] else "")
+        change = pct(values[last], before.get(last)) if last in before else ""
+        ends.append((name, f"{note}, {change}" if change else note, shape, color, values[last]))
+    left = max(text_width(tick(v), 11) for v in Axis(*yaxis[:2], 0, 1, log=log).ticks()) + 34
+    label_w = max(max(text_width(name, 11), text_width(note, 10)) for name, note, *_ in ends) + 30
+    plot_w = w - left - label_w - 30
+    if plot_w < 160:
+        raise ValueError(f"no room for the lines, make w at least {math.ceil(w + 160 - plot_w)}")
+
+    px = x + left
+    xmap, ymap = axes(svg, px, y, plot_w, h, xaxis or (0, xs[-1]), yaxis, xlabel,
+                      f"{measure} ({'log, ' if log else ''}{'lower' if lower_better else 'higher'} "
+                      f"is better)", xfmt=xfmt, yfmt=tick)
+    better_hint(svg, px, y, plot_w + label_w, h, "right", better, reverse=lower_better)
+    for _, color, _, values, _ in lines:
+        part = []
+        for k in xs + [None]:
+            if k in values:
+                part.append(f"{xmap(k):.1f},{ymap(values[k]):.1f}")
+                continue
+            if len(part) > 1:
+                svg.add(f'<polyline points="{" ".join(part)}" fill="none" stroke="{color}" '
+                        f'stroke-width="2"/>')
+            part = []
+    spots = dodge_markers({i: {k: (xmap(k), ymap(v)) for k, v in line[3].items()}
+                           for i, line in enumerate(lines)})
+    for i, (name, color, shape, values, before) in enumerate(lines):
+        for k, (mx, my) in spots[i].items():
+            change = pct(values[k], before.get(k)) if k in before else ""
+            marker(svg, shape, mx, my, color, f"{name}, {xfmt(k)}: {yfmt(values[k])}"
+                   f"{f', {change}' if change else ''}")
+    lx = px + plot_w + 28
+    heights = spread_labels([ymap(v) for *_, v in ends], y, y + h)
+    for (name, note, shape, color, _), ly in zip(ends, heights):
+        marker(svg, shape, lx - 10, ly - 5, color, name)
+        svg.text(lx, ly - 1, name, size=11, fill=INK)
+        svg.text(lx, ly + 12, note, size=10, tabular=True)
+    return y + h + 40
+
+
 DOT_ROW = 28
 
 
