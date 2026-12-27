@@ -10,6 +10,7 @@ changing a vendored one. Standard library only.
 
 import math
 import platform
+import statistics
 import subprocess
 import sys
 import textwrap
@@ -243,14 +244,15 @@ def better_hint(svg, x, y, w, h, where="corner", label="better", reverse=False):
     better_arrow(svg, *pts, label=label)
 
 
-def legend(svg, right, y, items):
-    """Dots and labels right-aligned at right, items as (label, color).
+def legend(svg, right, y, items, mark="\u25cf"):
+    """Dots and labels right-aligned at right, items as (label, color). Pass mark="\u25a0"
+    for squares, when the colors are those of bars.
 
     The row is one text run, so each dot stays beside its own label whatever
     widths the font gives the labels.
     """
     run = "".join(
-        f'<tspan dx="{16 if k else 0}" font-size="14" fill="{color}">\u25cf</tspan>'
+        f'<tspan dx="{16 if k else 0}" font-size="14" fill="{color}">{esc(mark)}</tspan>'
         f'<tspan dx="5" fill="{INK}">{esc(label)}</tspan>'
         for k, (label, color) in enumerate(items))
     svg.add(f'<text x="{right:.1f}" y="{y}" font-size="11" text-anchor="end">{run}</text>')
@@ -577,6 +579,115 @@ def dot_table(svg, x, y, w, rows, tools, base, head, measure, fmt, lower_better=
             marker(svg, "circle", sx, cy + dy, color[n], f"{label}, {n}: {show(v[n])}, {base} "
                    f"{show(v[base])}, {pct(v[n], v[base])}")
     return bottom + 40, rows
+
+
+BAR_H, BAR_PITCH, RUN_R = 14, 20, 3
+
+
+def spread_runs(xs, reach):
+    """Offsets up and down, at most reach, that keep dots at the sorted xs visible."""
+    lanes = [0.0] + [side * reach * k / 4 for k in (4, 3, 2, 1) for side in (-1, 1)]
+    placed = []
+    for px in xs:
+        # Capped at touching, so that a dot with room around it stays in the middle
+        placed.append((px, max(lanes, key=lambda dy: min(
+            [2 * RUN_R + 1] + [math.hypot(px - qx, dy - qy) for qx, qy in placed]))))
+    return [dy for _, dy in placed]
+
+
+def bar_table(svg, x, y, w, rows, builds, measure, fmt, lower_better=True, better="faster",
+              kind="Workload"):
+    """The median of each build's runs as a bar with every run as a dot, beside the numbers.
+
+    rows are (label, {build: runs}), the runs being a list of values. Give a build without runs a
+    text such as "failed", which the table shows in place of its median. builds are names in series
+    order, the first being the baseline that the changes are against. measure heads the bars ("Time
+    per operation"), kind heads the labels, and fmt formats one value.
+
+    Each row has its own scale from zero to its largest run, so that rows of very different size
+    can share a graph. Draws its own headings and a line saying what the bars and dots are. Draw
+    the key with legend(svg, right, y, zip(builds, SERIES), mark="\u25a0").
+
+    Returns the bottom and the rows with medians in place of runs, for the table on stdout.
+    """
+    if not 2 <= len(builds) <= len(SERIES):
+        raise ValueError(f"needs 2 to {len(SERIES)} builds")
+    base = builds[0]
+    rows = [(label, {n: runs.get(n) or "no data" for n in builds}) for label, runs in rows]
+    counts = [len(r) for _, runs in rows for r in runs.values() if not isinstance(r, str)]
+    if any(v < 0 for _, runs in rows for r in runs.values() if not isinstance(r, str) for v in r):
+        raise ValueError("bars start at zero, so no value can be negative")
+    mids = [(label, {n: r if isinstance(r, str) else statistics.median(r)
+                     for n, r in runs.items()}) for label, runs in rows]
+
+    def show(v):
+        return v if isinstance(v, str) else fmt(v)
+
+    def change(mid, n):
+        return "" if isinstance(mid[n], str) or isinstance(mid[base], str) else (
+            pct(mid[n], mid[base]))
+
+    label_w = max(text_width(s, 12) for s in [kind] + [label for label, _ in rows]) + 24
+    mid_w = max(text_width(s, 11) for s in
+                ["Median"] + [show(v) for _, mid in mids for v in mid.values()]) + 24
+    change_w = max(text_width(s, 12) for s in
+                   ["Change"] + [change(mid, n) for _, mid in mids for n in builds[1:]]) + 24
+    px0, px1 = x + label_w, x + w - mid_w - change_w - RUN_R
+    heading = f"{measure} \u00b7 {'shorter' if lower_better else 'longer'} is {better}"
+    short = max(160, text_width(heading, 11)) - (px1 - px0)
+    if short > 0:
+        raise ValueError(f"no room for the bars, make w at least {math.ceil(w + short)}")
+
+    svg.line(x, y - 12, x + w, y - 12, GRID, 2)
+    svg.text(x, y + 6, kind, size=11)
+    svg.text(px0, y + 6, heading, size=11)
+    svg.text(x + w - change_w, y + 6, "Median", size=11, anchor="end")
+    svg.text(x + w, y + 6, "Change", size=11, anchor="end")
+
+    row_h = BAR_PITCH * len(builds) + 24
+    top = y + 14
+    for k, ((label, runs), (_, mid)) in enumerate(zip(rows, mids)):
+        y0, cy = top + row_h * k, top + row_h * (k + 0.5)
+        svg.text(x, cy + 4, label, size=12, fill=INK, weight="bold")
+        svg.line(px0, y0 + 8, px0, y0 + row_h - 8, GRID, 2)
+        svg.line(x, y0 + row_h, x + w, y0 + row_h, GRID)
+        largest = max((v for r in runs.values() if not isinstance(r, str) for v in r), default=0)
+        axis = Axis(0, largest, px0, px1)
+        for i, n in enumerate(builds):
+            by = cy + BAR_PITCH * (i - (len(builds) - 1) / 2)
+            missing = isinstance(mid[n], str)
+            svg.text(x + w - change_w, by + 4, show(mid[n]), size=11,
+                     fill=INK_SOFT if missing else INK, anchor="end",
+                     weight="bold" if i and not missing else "normal", tabular=True)
+            if i:
+                # A lone change belongs to the row, several each to their own bar
+                svg.text(x + w, (cy if len(builds) == 2 else by) + 4, change(mid, n), size=12,
+                         fill=INK, anchor="end", weight="bold", tabular=True)
+            if missing:
+                continue
+            values = sorted(runs[n])
+            tip = (f"{label}, {n}: median {fmt(mid[n])} of {len(values)}, "
+                   f"{fmt(values[0])} to {fmt(values[-1])}")
+            svg.add(f'<path d="{bar_path(px0, by - BAR_H / 2, axis(mid[n]) - px0, BAR_H)}" '
+                    f'fill="{SERIES[i]}"><title>{esc(tip)}</title></path>')
+            xs = [axis(v) for v in values]
+            for v, px, dy in zip(values, xs, spread_runs(xs, BAR_H / 2 - RUN_R)):
+                # Half ink over the bar's color, so the ring stands out on the bar in both modes
+                ring = f'<circle cx="{px:.1f}" cy="{by + dy:.1f}" r="{RUN_R}" stroke-width="1.25"'
+                svg.add(f'<g>{ring} fill="{SURFACE}" stroke="{SERIES[i]}"/>'
+                        f'{ring} fill="none" stroke="{INK}" stroke-opacity="0.5"/>'
+                        f'<title>{esc(f"{label}, {n}: {fmt(v)}")}</title></g>')
+
+    bottom = top + row_h * len(rows)
+    lo, hi = min(counts, default=0), max(counts, default=0)
+    count = f"{lo}" if lo == hi else f"{lo} to {hi}"
+    scale = ("Each row starts at zero with its own scale." if len(rows) > 1
+             else "Bars start at zero.")
+    lines = textwrap.wrap(f"Bars show medians, dots show runs ({count} of each). {scale}",
+                          int(w / text_width(" ", 10)))
+    for k, line in enumerate(lines):
+        svg.text(x, bottom + 18 + 14 * k, line, size=10)
+    return bottom + 8 + 14 * len(lines), mids
 
 
 def callout(svg, x, y, label, dx=24, dy=-24):
