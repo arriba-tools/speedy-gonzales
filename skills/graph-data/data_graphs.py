@@ -71,8 +71,10 @@ def fmt_mem(b):
 
 def fmt_pct(d):
     """Signed percentage change, the only way changes are presented."""
+    # A change just short of -100% keeps the digits that say something is left
+    digits = next((n for n in range(1, 5) if d > -100 and round(d, n) != -100), 1)
     # Adding zero turns a rounded -0.0 into 0.0
-    return f"{round(d, 1) + 0.0:+.1f}%"
+    return f"{round(d, digits) + 0.0:+.{digits}f}%"
 
 
 def pct(v, base):
