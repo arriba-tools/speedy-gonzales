@@ -14,12 +14,14 @@ import statistics
 import subprocess
 import sys
 import textwrap
+import zlib
 
 SURFACE = "#fcfcfb"
 INK = "#0b0b0b"
 INK_SOFT = "#52514e"
 GRID = "#e7e6e2"
 WARN = "#c98500"
+OUTLINE = "#138a9d"
 FILL_INK = "#111111"  # Text on a colored fill. It must differ from INK, which dark mode swaps.
 # Categorical slots in fixed order, assigned by series position, never cycled.
 # The neutral last slot is for a series of least interest, order inputs so.
@@ -34,6 +36,7 @@ DARK = {
     INK_SOFT: "#a8a49d",
     GRID: "#343230",
     WARN: "#d69a2d",
+    OUTLINE: "#17a2b8",
     "#eb6834": "#dd5c26",
     "#eda100": "#c08800",
     "#e87ba4": "#d1678f",
@@ -921,6 +924,64 @@ def callout(svg, x, y, label, dx=24, dy=-24):
     svg.line(x + 10 * dx / ln, y + 10 * dy / ln, x + dx, y + dy, INK)
     svg.text(x + dx + (4 if dx >= 0 else -4), y + dy + 4, label, size=11, fill=INK,
              anchor="start" if dx >= 0 else "end", weight="bold")
+
+
+def nearest_on(p, a, b):
+    """The point closest to p on the segment from a to b."""
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    t = ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / ((dx * dx + dy * dy) or 1)
+    t = min(1, max(0, t))
+    return a[0] + t * dx, a[1] + t * dy
+
+
+def smooth_path(pts):
+    """Even out the wobble of noisy points, moving none of them more than 2px."""
+    out = pts
+    for _ in range(2):
+        out = (out[:1] + [tuple((p + 2 * q + s) / 4 for p, q, s in zip(a, b, c))
+                          for a, b, c in zip(out, out[1:], out[2:])] + out[-1:])
+    for i, (p, q) in enumerate(zip(pts, out)):
+        k = 2 / max(2, math.dist(p, q))
+        out[i] = (p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k)
+    return out
+
+
+def outline(svg, pts, x, y, label, *detail, r=10):
+    """Mark a stretch of a curve: a line around its points and a leader to a label.
+
+    pts are the points' pixel positions, in order along the curve. The leader ends
+    at (x, y), pick it so the label sits in empty space. The lines of detail go
+    under the label. r is the line's distance from the points, 7 suits dots smaller
+    than marker's.
+    """
+    if not pts:
+        raise ValueError("no points to outline")
+    keep = [pts[0]]
+    for p in pts[1:]:
+        if math.dist(p, keep[-1]) > 1.5:
+            keep.append(p)
+    keep = smooth_path(keep + [pts[-1]])
+    path = "M" + " L".join(f"{px:.1f},{py:.1f}" for px, py in keep)
+    shape = f'd="{path}" fill="none" stroke-linecap="round" stroke-linejoin="round"'
+    xs, ys = zip(*keep)
+    box = (f'x="{min(xs) - r - 2:.1f}" y="{min(ys) - r - 2:.1f}" '
+           f'width="{max(xs) - min(xs) + 2 * r + 4:.1f}" '
+           f'height="{max(ys) - min(ys) + 2 * r + 4:.1f}"')
+    # A mask id has to differ from those of other graphs on the same page
+    hole = f"outline-{zlib.crc32(f'{path} {r}'.encode()):08x}"
+    svg.add(f'<mask id="{hole}" maskUnits="userSpaceOnUse" {box}><rect {box} fill="white"/>'
+            f'<path {shape} stroke="black" stroke-width="{2 * r - 1.5}"/></mask>')
+    svg.add(f'<path {shape} stroke="{OUTLINE}" stroke-width="{2 * r + 1.5}" '
+            f'mask="url(#{hole})" pointer-events="none"/>')
+    qx, qy = min((nearest_on((x, y), a, b) for a, b in zip(keep, keep[1:])),
+                 key=lambda q: math.dist(q, (x, y)))
+    ln = math.dist((qx, qy), (x, y))
+    if ln > r:
+        svg.line(qx + r * (x - qx) / ln, qy + r * (y - qy) / ln, x, y, OUTLINE, 1.5)
+    side = 1 if x >= qx else -1
+    for k, line in enumerate((label,) + detail):
+        svg.text(x + 5 * side, y + 4 + 15 * k, line, size=11, fill=INK,
+                 anchor="start" if side > 0 else "end", weight="normal" if k else "bold")
 
 
 def nice_step(span, count=3):
