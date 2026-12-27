@@ -305,6 +305,68 @@ def segment(svg, x0, x1, y, h, fill, tip, label=None, ink=None, stroke=None, opa
             break
 
 
+CHANGE_ROW = 26
+
+
+def change_bars(svg, x, y, w, rows, columns=(), lower_better=True, better="faster",
+                worse="slower", kind="Workload"):
+    """The percent change of each row as a bar from zero, beside columns of figures.
+
+    rows are (label, change, cells), the change being a percentage, or a text such as "failed" for a
+    row without one. cells are texts, one for each heading in columns. kind heads the labels.
+
+    A better change grows to the right whichever its sign, and a worse one to the left in another
+    color. better and worse name the two sides in the heading. All rows share one scale. Draws its
+    own headings, which need no axis, arrow or legend. Returns the bottom.
+    """
+    if any(len(cells) != len(columns) for _, _, cells in rows):
+        raise ValueError("every row needs a cell for each column")
+    sizes = [None if isinstance(c, str) else -c if lower_better else c for _, c, _ in rows]
+    texts = [c if isinstance(c, str) else fmt_pct(c) for _, c, _ in rows]
+    right = max([s for s in sizes if s is not None] + [0])
+    left = max([-s for s in sizes if s is not None] + [0])
+    label_w = max(text_width(s, 12) for s in [kind] + [label for label, _, _ in rows]) + 24
+    widths = [max(text_width(s, 11) for s in [head] + [cells[k] for _, _, cells in rows]) + 20
+              for k, head in enumerate(columns)]
+    # Room for a bar's text past its end, and for the heading of a side with short bars
+    pad = max([text_width(t, 11) for t in texts] +
+              [text_width(f"{s} \u2192", 11) for s in (better, worse)]) + 14
+    x0, x1 = x + label_w, x + w - sum(widths)
+    room = x1 - x0 - pad * (2 if left else 1)
+    if room < 160:
+        raise ValueError(f"no room for the bars, make w at least {math.ceil(w + 160 - room)}")
+    scale = room / ((left + right) or 1)
+    zero = x0 + (pad + left * scale if left else 0)
+
+    svg.line(x, y - 12, x + w, y - 12, GRID, 2)
+    svg.text(x, y + 6, kind, size=11)
+    svg.text(zero, y + 6, f"{better} \u2192", size=11)
+    if left:
+        svg.text(zero - 10, y + 6, f"\u2190 {worse}", size=11, anchor="end")
+    ends = [x1 + sum(widths[:k + 1]) for k in range(len(widths))]
+    for cx, head in zip(ends, columns):
+        svg.text(cx, y + 6, head, size=11, anchor="end")
+
+    top = y + 16
+    for k, ((label, _, cells), size, text) in enumerate(zip(rows, sizes, texts)):
+        cy = top + CHANGE_ROW * (k + 0.5)
+        svg.line(x, cy + CHANGE_ROW / 2, x + w, cy + CHANGE_ROW / 2, GRID)
+        svg.text(x, cy + 4, label, size=12, fill=INK, weight="bold")
+        length, side = abs(size or 0) * scale, -1 if (size or 0) < 0 else 1
+        if length >= 0.5:
+            svg.add(f'<path transform="translate({zero:.1f} {cy:.1f}) scale({side} 1)" '
+                    f'd="{bar_path(0, -7, length, 14)}" fill="{SERIES[0 if side > 0 else 1]}">'
+                    f'<title>{esc(f"{label}: {text}")}</title></path>')
+        svg.text(zero + side * (length + 6), cy + 4, text, size=11,
+                 fill=INK_SOFT if size is None else INK, anchor="start" if side > 0 else "end",
+                 weight="normal" if size is None else "bold", tabular=True)
+        for cx, cell in zip(ends, cells):
+            svg.text(cx, cy + 4, cell, size=11, anchor="end", tabular=True)
+    bottom = top + CHANGE_ROW * len(rows)
+    svg.line(zero, top, zero, bottom, INK_SOFT)
+    return bottom
+
+
 # Heatmap cells: green when better, red when worse, plain inside the noise
 HEAT_BETTER, HEAT_WORSE = SERIES[2], SERIES[7]
 # Fill opacity by size of change, largest step first

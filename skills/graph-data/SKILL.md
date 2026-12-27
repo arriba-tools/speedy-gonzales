@@ -20,8 +20,7 @@ dark-mode map, `Svg`, `axes`, `line_graph`, `marker`, `dodge_markers`, `better_h
 `dot_table`, `bar_table`, `callout`, `outline`, `legend`, `caption`, `bar_path`, `segment`,
 `heat_cell`,
 `heat_header`, `heat_key`, `run_strips`, `nice_step`, `nice_ticks`, `nice_log_ticks`, `host_specs`,
-`footnote`,
-and number formatters (`pct`, `fmt_pct`, ...).
+`footnote`, `change_bars`, and number formatters (`pct`, `fmt_pct`, ...).
 
 Every chart has these four things (a heatmap and a `bar_table` swap the axes and the arrow for
 their headings and key, and a chart with no better direction has no arrow):
@@ -161,6 +160,19 @@ its own axis, arrow and legend.
 - Order the rows by the main tool's change, or by a property of the inputs, and name the order in
   the subtitle.
 - Compare like with like. Tools that trade speed for size need both, in two tables or a scatter.
+
+## Bars of change
+
+Use `change_bars` when the change itself is the result, such as how much smaller each release's
+updates got, and there's one figure per row instead of runs. Better grows to the right and worse to
+the left, and its headings take the place of the axis and the arrow. When there are runs to show,
+use `bar_table`.
+
+- Put the values behind the change in the columns, since -50% of very little is still very little.
+- When rows rest on different amounts of data, give that a column too ("105 of 1,258"), and name a
+  row that rests on very little in the warnings.
+- Order the rows by change or by a property of the inputs, and name the order in the subtitle.
+- Show a failed or missing result by giving its reason in place of the change ("failed").
 
 ## Bars with every run
 
