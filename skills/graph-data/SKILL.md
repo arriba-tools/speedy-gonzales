@@ -142,11 +142,13 @@ its own axis, arrow and legend.
 ## Bars with every run
 
 Use `bar_table` for a build against its baseline, or a few builds, on workloads that were each run
-several times. A bar is the median, and the dots around its end are the runs, so the reader sees
-whether a change is larger than the spread. It draws its own headings, which say which way is
-better, and a line that explains the bars and dots.
+several times. A bar is the median, or another value you choose, and the dots around its end are the
+runs, so the reader sees whether a change is larger than the spread. It draws its own headings,
+which say which way is better, and a line that explains the bars and dots.
 
 - Pass every run. The scale stretches to fit a slow one, so never drop it to make the bars longer.
+- For timings on a machine doing other work, pass `bar=("Fastest", min)`. Other work only ever slows
+  a run, so the fastest one is the least disturbed.
 - Draw the key at the top right with `legend(svg, right, y, zip(builds, SERIES), mark="■")`, in the
   same order as `builds`, the baseline first.
 - Each row has its own scale. When the reader should compare rows with each other, use a chart with
