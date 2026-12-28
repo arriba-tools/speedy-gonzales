@@ -18,8 +18,7 @@ discussion. It needs the gh-arriba extension (`gh extension install arriba-tools
 `data_graphs.py` beside this file is the canonical copy of the drawing primitives: palette,
 dark-mode map, `Svg`, `axes`, `line_graph`, `marker`, `dodge_markers`, `better_hint`, `better_arrow`,
 `dot_table`, `bar_table`, `callout`, `outline`, `legend`, `caption`, `bar_path`, `segment`,
-`heat_cell`,
-`heat_header`, `heat_key`, `run_strips`, `nice_step`, `nice_ticks`, `nice_log_ticks`, `host_specs`,
+`heat_cell`, `heat_header`, `heat_key`, `nice_step`, `nice_ticks`, `nice_log_ticks`, `host_specs`,
 `footnote`, `change_bars`, and number formatters (`pct`, `fmt_pct`, ...).
 
 Every chart has these four things (a heatmap and a `bar_table` swap the axes and the arrow for
@@ -191,19 +190,6 @@ which say which way is better, and a line that explains the bars and dots.
 - When the dots of two builds overlap, the change may be noise. Judge it by the fastest halves, as
   for a heatmap, and say in the subtitle which changes aren't confirmed.
 - Show a failed or missing result by giving its reason in place of the runs ("failed").
-
-## Panels of runs
-
-Use `run_strips` for many measurements of the same builds, such as wall time, CPU time and memory
-for an install and an update. Each panel is one measurement and shows the runs in order, so drift
-over the runs is visible. Its titles, ticks and headings take the place of the axes and the arrow.
-For one measurement across many workloads use `bar_table`.
-
-- Pass `paired=True` when the builds took turns, and rotate their order each cycle. Without it, a
-  machine that slows down over the runs counts against the build that ran last.
-- Keep a failed run's place with `None`, so the runs of a cycle stay lined up.
-- Put panels that belong together in one row, with the same operation or the same quantity.
-- Changes for several measurements often disagree. Say in the subtitle which one matters most.
 
 ## Text and numbers
 
