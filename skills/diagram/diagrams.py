@@ -1,8 +1,8 @@
-"""Grid-placed SVG diagrams in the data_graphs house style, with a matching ASCII rendering.
+"""Grid-placed SVG diagrams in the arriba_charts house style, with a matching ASCII rendering.
 
 Canonical copy: skills/diagram/diagrams.py in github.com/arriba-tools/speedy-gonzales. It draws
-with data_graphs.py from the graph-data skill, so projects vendor both files side by side and edit
-the canonical copies rather than a vendored one. Standard library only.
+with arriba_charts from github.com/arriba-tools/charts, which projects install as a package or copy
+beside this file. Edit the canonical copy rather than a vendored one. Standard library only.
 
     from diagrams import Diagram
 """
@@ -11,15 +11,15 @@ import math
 import os
 import sys
 
-# A vendored copy finds data_graphs.py beside it. The canonical copy finds it in graph-data.
+# Beside a vendored copy, or in the graph-data skill. Neither has it when the package is installed.
 _HERE = os.path.dirname(os.path.abspath(__file__))
 for _dir in (_HERE, os.path.join(_HERE, os.pardir, "graph-data")):
-    if os.path.isfile(os.path.join(_dir, "data_graphs.py")):
+    if os.path.isdir(os.path.join(_dir, "arriba_charts")):
         if _dir not in sys.path:
             sys.path.insert(0, _dir)
         break
 
-from data_graphs import GRID, INK, INK_SOFT, SERIES, SURFACE, Svg, esc, text_width  # noqa: E402
+from arriba_charts import GRID, INK, INK_SOFT, SERIES, SURFACE, Svg, esc, text_width  # noqa: E402
 
 FONT = 12  # Node label size.
 LABEL = 11  # Edge and group label size.

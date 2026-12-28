@@ -6,7 +6,7 @@ description: House style and grid-layout primitives for SVG diagrams of layouts 
 # Diagrams
 
 Diagrams are self-contained SVGs written by standard-library-only Python scripts with
-`diagrams.py`. It draws with `data_graphs.py` from the graph-data skill, so diagrams share its
+`diagrams.py`. It draws with `arriba_charts` from the graph-data skill, so diagrams share its
 palette, font, and light and dark mode. The same grid also renders as box-drawing ASCII, so the
 two versions always agree.
 
@@ -24,8 +24,9 @@ d.save("diagram.svg")
 print(d.ascii())
 ```
 
-The canonical `diagrams.py` finds `data_graphs.py` in the sibling graph-data skill, and a vendored
-copy finds it beside itself. Run scripts with `python3 -B` so no `__pycache__` lands in the skill.
+The canonical `diagrams.py` finds `arriba_charts` in the sibling graph-data skill, and a vendored
+copy finds it beside itself or as an installed package. Run scripts with `python3 -B` so
+no `__pycache__` lands in the skill.
 
 ## Placing nodes
 
@@ -51,7 +52,7 @@ copy finds it beside itself. Run scripts with `python3 -B` so no `__pycache__` l
 - Groups take `SERIES` slots in the order they're declared. Nodes outside any group take the
   neutral last slot. Never pick colors by hand.
 - More than nine groups means the diagram needs splitting.
-- Only use colors from the `data_graphs` constants, or the dark-mode swap can't reach them.
+- Only use colors from the `arriba_charts` constants, or the dark-mode swap can't reach them.
 
 ## Output
 
@@ -59,8 +60,12 @@ copy finds it beside itself. Run scripts with `python3 -B` so no `__pycache__` l
   and its SVG to a scratch directory and open the SVG in a browser.
 - Keep the ASCII within 100 columns so a terminal doesn't wrap it. Fewer columns of nodes and
   shorter labels both narrow it.
-- In a repo, vendor `diagrams.py` and `data_graphs.py` side by side, unchanged. A change goes into
-  the canonical copies first, then gets copied out to every repo that vendors them.
+- In a project, vendor `diagrams.py` unchanged. It uses `arriba_charts` as an installed package or
+  as a copy beside it, whichever the project has. The graph-data skill says how to add either. An
+  older `diagrams.py` goes with the `data_graphs.py` beside it, so update both or neither.
+- A change to `diagrams.py` goes into this skill first, then gets copied out to the projects that
+  vendor it. One to `arriba_charts` goes into
+  [charts](https://github.com/arriba-tools/charts).
 
 ## Checking a diagram
 
@@ -68,6 +73,6 @@ Both renderers print a warning to stderr when two edges line up and read as one,
 collides with something, and when the ASCII runs wider than 100 columns. Fix every warning by
 moving nodes or shortening labels, then render again.
 
-Then render the SVG with `render_svg.py` from the graph-data skill and look it over. One color
+Then render the SVG with `arriba_charts/render.py` from the graph-data skill and look it over. One color
 mode is enough, since dark mode only swaps colors. Fix what you find by moving nodes, never by
 editing the SVG.
