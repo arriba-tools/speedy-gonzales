@@ -23,3 +23,13 @@ Claude Code marketplace plugin that speeds up everyday dev workflows.
 - Chrome, Chromium, or Edge - checking what `/diagram` and `/graph-data` draw
 - [gh-arriba](https://github.com/arriba-tools/gh-arriba) - attaching a graph on GitHub, optional
 - `objdump` or `llvm-objdump` - `/extract-asm`
+
+## Development
+
+`skills/graph-data/arriba_charts` comes from [charts](https://github.com/arriba-tools/charts).
+Change it there, and copy in the new release:
+
+```bash
+gh release download -R arriba-tools/charts -p arriba_charts.zip -D /tmp --clobber
+unzip -o /tmp/arriba_charts.zip -d skills/graph-data
+```

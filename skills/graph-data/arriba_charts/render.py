@@ -1,8 +1,9 @@
 """Render SVGs to PNGs at their own size with headless Chrome, to look one over.
 
-    python3 render_svg.py [--dark] FILE.svg...
+    render-svg [--dark] FILE.svg...
+    python3 arriba_charts/render.py [--dark] FILE.svg...
 
-Prints the path of each PNG, written to the temp folder. Standard library only.
+Prints the path of each PNG, written to the temp folder.
 """
 
 import argparse

@@ -1,6 +1,6 @@
 ---
 name: graph-data
-description: House style and shared SVG primitives for data graphs rendered by Python scripts (benchmark results, comparisons, profiles, any chart a repo's scripts produce). Use before writing or changing a script that draws a chart, adding a graph to a repo, or when a repo has a vendored data_graphs.py.
+description: House style and shared SVG primitives for data graphs rendered by Python scripts (benchmark results, comparisons, profiles, any chart a repo's scripts produce). Use before writing or changing a script that draws a chart, adding a graph to a repo, or when a repo has a vendored data_graphs.py or uses arriba_charts.
 ---
 
 # Data graphs
@@ -13,13 +13,68 @@ Commit, attach and post the SVG itself. Only the SVG follows the reader's light 
 GitHub, `gh arriba upload FILE.svg` uploads one and prints the markdown to put in a PR, issue or
 discussion. It needs the gh-arriba extension (`gh extension install arriba-tools/gh-arriba`).
 
-## Shared primitives
+## Shared code
 
-`data_graphs.py` beside this file is the canonical copy of the drawing primitives: palette,
-dark-mode map, `Svg`, `axes`, `line_graph`, `marker`, `dodge_markers`, `better_hint`, `better_arrow`,
-`dot_table`, `bar_table`, `callout`, `outline`, `legend`, `caption`, `bar_path`, `segment`,
-`heat_cell`, `heat_header`, `heat_key`, `nice_step`, `nice_ticks`, `nice_log_ticks`, `host_specs`,
-`footnote`, `change_bars`, and number formatters (`pct`, `fmt_pct`, ...).
+The `arriba_charts` folder beside this file does the drawing. It is a copy from a release of
+[charts](https://github.com/arriba-tools/charts), which is where it gets changed. Import everything
+from it by name, as in `from arriba_charts import Svg, bar_table`:
+
+- **Whole charts**, which take one call each: `line_graph`, `dot_table`, `bar_table` and
+  `change_bars`.
+- **The parts they are drawn with**: palette, dark-mode map, `Svg`, `axes`, `marker`,
+  `dodge_markers`, `better_hint`, `better_arrow`, `callout`, `outline`, `legend`, `caption`,
+  `bar_path`, `segment`, `heat_cell`, `heat_header`, `heat_key`, `nice_step`, `nice_ticks`,
+  `nice_log_ticks`, `host_specs`, `footnote`, and number formatters (`pct`, `fmt_pct`, ...).
+
+### Getting it into a project
+
+- Use what the project has and leave its version as it is. Switch or update it only when that is
+  the task. An older project has a vendored `data_graphs.py`, which is this code before it became a
+  package. Import from that, whole charts included.
+- A project that has neither installs the package with [uv](https://docs.astral.sh/uv/). Name a
+  release, so that a later one can't change its graphs:
+
+  ```
+  uv add git+https://github.com/arriba-tools/charts --tag <release>
+  ```
+
+  A script without a `pyproject.toml` has this at its top instead, and runs with `uv run graph.py`:
+
+  ```python
+  # /// script
+  # requires-python = ">=3.9"
+  # dependencies = ["arriba-charts @ git+https://github.com/arriba-tools/charts@<release>"]
+  # ///
+  ```
+
+- Scripts that have to run with plain `python3` and nothing installed keep a copy of the folder
+  beside them. This gets the latest release, and later updates the copy:
+
+  ```
+  gh release download -R arriba-tools/charts -p arriba_charts.zip -D /tmp --clobber
+  unzip -o /tmp/arriba_charts.zip -d scripts
+  ```
+
+- When a project switches from `data_graphs.py`, change its imports to `arriba_charts` and delete
+  the file. When it switches from a copied folder to the package, delete the folder, since Python
+  uses a copy next to the script first, without a warning.
+- A graph outside any project draws with the folder beside this file:
+
+  ```
+  PYTHONPATH=<this skill's folder> python3 -B graph.py
+  ```
+
+### Changing it
+
+- Never edit a copy or take single functions from it into a graph script. A change goes into
+  charts, and reaches a project when that takes a later release.
+- Data loading, row parsing, and panel layout are specific to each project and stay in its own
+  scripts. Only drawing code that more than one project uses belongs in charts.
+- When you make a chart that another project could use, offer the user a pull request that adds it
+  to charts, and open one only if they agree. Its
+  [AGENTS.md](https://github.com/arriba-tools/charts/blob/main/AGENTS.md) says how.
+
+## What every chart has
 
 Every chart has these four things (a heatmap and a `bar_table` swap the axes and the arrow for
 their headings and key, and a chart with no better direction has no arrow):
@@ -52,14 +107,6 @@ their headings and key, and a chart with no better direction has no arrow):
 4. **Points of interest marked.** Use `callout` to ring and label what the reader should
    notice: the regression, the winner, the crossover, the default setting. Use `outline` when
    that is a stretch of a curve: the sizes that got slower, the range others have measured.
-
-- Vendor it into the repo's scripts directory as `data_graphs.py`, unchanged, and import
-  from it. Never copy individual functions into a graph script.
-- A change to a primitive goes into the canonical copy first, then gets copied out to every
-  repo that vendors it. Reconcile a vendored copy that differs only when the task is to change
-  the primitives. To draw a graph, use the repo's copy as it is.
-- Data loading, row parsing, and panel layout are specific to each repo and stay in its own
-  scripts. Only drawing primitives used by more than one repo belong in `data_graphs.py`.
 
 ## Color
 
@@ -214,8 +261,8 @@ Look at every graph you draw or redraw before committing, posting or showing it.
 ran, or numbers that match, say nothing about how the graph reads. Render it in light and dark mode:
 
 ```
-python3 <this skill's folder>/render_svg.py FILE.svg
-python3 <this skill's folder>/render_svg.py --dark FILE.svg
+python3 <this skill's folder>/arriba_charts/render.py FILE.svg
+python3 <this skill's folder>/arriba_charts/render.py --dark FILE.svg
 ```
 
 Each prints the path of an image the size of the graph, drawn with headless Chrome. `qlmanage`
