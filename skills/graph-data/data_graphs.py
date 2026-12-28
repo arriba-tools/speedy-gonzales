@@ -752,15 +752,6 @@ def dot_table(svg, x, y, w, rows, tools, base, head, measure, fmt, lower_better=
 BAR_H, BAR_PITCH, RUN_R = 14, 20, 3
 
 
-def run_dot(svg, x, y, color, tip):
-    """One run as a small ring in a shade of color that stands out on a bar of that color."""
-    # Half ink over the color, so the ring is darker in light mode and lighter in dark mode
-    ring = f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{RUN_R}" stroke-width="1.25"'
-    svg.add(f'<g>{ring} fill="{SURFACE}" stroke="{color}"/>'
-            f'{ring} fill="none" stroke="{INK}" stroke-opacity="0.5"/>'
-            f'<title>{esc(tip)}</title></g>')
-
-
 def spread_runs(xs, reach):
     """Offsets up and down, at most reach, that keep dots at the sorted xs visible."""
     lanes = [0.0] + [side * reach * k / 4 for k in (4, 3, 2, 1) for side in (-1, 1)]
@@ -852,7 +843,11 @@ def bar_table(svg, x, y, w, rows, builds, measure, fmt, lower_better=True, bette
                     f'fill="{SERIES[i]}"><title>{esc(tip)}</title></path>')
             xs = [axis(v) for v in values]
             for v, px, dy in zip(values, xs, spread_runs(xs, BAR_H / 2 - RUN_R)):
-                run_dot(svg, px, by + dy, SERIES[i], f"{label}, {n}: {fmt(v)}")
+                # Half ink over the bar's color, so the ring stands out on the bar in both modes
+                ring = f'<circle cx="{px:.1f}" cy="{by + dy:.1f}" r="{RUN_R}" stroke-width="1.25"'
+                svg.add(f'<g>{ring} fill="{SURFACE}" stroke="{SERIES[i]}"/>'
+                        f'{ring} fill="none" stroke="{INK}" stroke-opacity="0.5"/>'
+                        f'<title>{esc(f"{label}, {n}: {fmt(v)}")}</title></g>')
 
     bottom = top + row_h * len(rows)
     lo, hi = min(counts, default=0), max(counts, default=0)
@@ -864,114 +859,6 @@ def bar_table(svg, x, y, w, rows, builds, measure, fmt, lower_better=True, bette
     for k, line in enumerate(lines):
         svg.text(x, bottom + 18 + 14 * k, line, size=10)
     return bottom + 8 + 14 * len(lines), mids
-
-
-STRIP_H, STRIP_GAP = 120, 28
-
-
-def run_strips(svg, x, y, w, panels, builds, columns=3, paired=False):
-    """A small panel per measurement, holding a column of dots per build and a line at its median.
-
-    panels are (title, better, fmt, {build: runs}). better is "lower" or "higher", and fmt formats
-    one value with its unit. The runs are in the order they ran, with None for one that failed. Give
-    a build without runs a text such as "failed", which its column shows. builds are names in series
-    order, the first being the baseline.
-
-    paired says that the builds took turns, so that run k of every build belongs to one cycle. A
-    change is then the median of the changes within each cycle, which leaves out the drift of the
-    machine over the runs. It can differ from the change between the medians shown.
-
-    Each panel has its own scale from zero to its largest run. Draws its own headings and a line
-    saying what the marks are, and needs no legend.
-
-    Returns the bottom and (title, {build: median}, {build: change}) per panel, for the table on
-    stdout. A change is a percentage, or None when there is nothing to compare.
-    """
-    if not 2 <= len(builds) <= len(SERIES):
-        raise ValueError(f"needs 2 to {len(SERIES)} builds")
-    base = builds[0]
-    found = []
-    for title, better, fmt, runs in panels:
-        if better not in ("lower", "higher"):
-            raise ValueError(f'better has to be "lower" or "higher", not {better!r}')
-        runs = {n: runs.get(n) or "no data" for n in builds}
-        runs = {n: r if isinstance(r, str) or any(v is not None for v in r) else "failed"
-                for n, r in runs.items()}
-        lists = [r for r in runs.values() if not isinstance(r, str)]
-        if any(v < 0 for r in lists for v in r if v is not None):
-            raise ValueError("panels start at zero, so no value can be negative")
-        if paired and len({len(r) for r in lists}) > 1:
-            raise ValueError(f"{title}: paired builds need equal runs, with None for a failed one")
-        mids = {n: r if isinstance(r, str) else statistics.median(v for v in r if v is not None)
-                for n, r in runs.items()}
-        changes = {}
-        for n in builds[1:]:
-            pairs = [(mids[base], mids[n])]
-            if isinstance(mids[base], str) or isinstance(mids[n], str):
-                pairs = []
-            elif paired:
-                pairs = [(a, b) for a, b in zip(runs[base], runs[n]) if None not in (a, b)]
-            ratios = [b / a for a, b in pairs if a]
-            changes[n] = (statistics.median(ratios) - 1) * 100 if ratios else None
-        top = max((v for r in lists for v in r if v is not None), default=0) or 1
-        step = nice_step(top, 3)
-        found.append((title, better, fmt, runs, mids, changes, math.ceil(top / step) * step))
-
-    left = max(text_width(fmt(t), 10) for _, _, fmt, *_, hi in found for t in nice_ticks(0, hi, 3))
-    left += 8
-    panel_w = (w - STRIP_GAP * (columns - 1)) / columns
-    slot = (panel_w - left) / len(builds)
-    need = max([text_width(n, 11) for n in builds] +
-               [text_width(m if isinstance(m, str) else fmt(m), 11)
-                for _, _, fmt, _, mids, *_ in found for m in mids.values()] + [40]) + 8
-    title_w = max(text_width(title, 12) + text_width(f"{better} is better", 10)
-                  for title, better, *_ in found) + 12
-    short = max(need * len(builds) + left, title_w) - panel_w
-    if short > 0:
-        raise ValueError(f"no room for the panels, make w at least "
-                         f"{math.ceil(w + short * columns)} or use fewer columns")
-
-    for k, (title, better, fmt, runs, mids, changes, hi) in enumerate(found):
-        x0, y0 = x + (panel_w + STRIP_GAP) * (k % columns), y + (STRIP_H + 94) * (k // columns)
-        px0, px1, top = x0 + left, x0 + panel_w, y0 + 36
-        svg.text(x0, y0, title, size=12, fill=INK, weight="bold")
-        svg.text(px1, y0, f"{better} is better", size=10, anchor="end")
-        axis = Axis(0, hi, top + STRIP_H, top)
-        for t in nice_ticks(0, hi, 3):
-            svg.line(px0, axis(t), px1, axis(t), GRID if t else INK_SOFT)
-            svg.text(px0 - 6, axis(t) + 4, fmt(t), size=10, anchor="end", tabular=True)
-        for i, n in enumerate(builds):
-            cx, reach = px0 + slot * (i + 0.5), min(32.0, slot / 2 - 4)
-            svg.text(cx, top + STRIP_H + 16, n, size=11, fill=INK, anchor="middle")
-            if i and changes[n] is not None:
-                svg.text(cx, top + STRIP_H + 30, fmt_pct(changes[n]), size=11, fill=INK,
-                         anchor="middle", weight="bold", tabular=True)
-            if isinstance(mids[n], str):
-                svg.text(cx, top + STRIP_H - 8, mids[n], size=11, anchor="middle")
-                continue
-            svg.text(cx, top - 10, fmt(mids[n]), size=11, fill=INK, anchor="middle", tabular=True)
-            svg.add(f'<line x1="{cx - reach:.1f}" y1="{axis(mids[n]):.1f}" x2="{cx + reach:.1f}" '
-                    f'y2="{axis(mids[n]):.1f}" stroke="{SERIES[i]}" stroke-width="3" '
-                    f'stroke-opacity="0.6"><title>{esc(f"{title}, {n}: median {fmt(mids[n])}")}'
-                    f'</title></line>')
-            count = len(runs[n])
-            gap = min(7.0, (2 * reach - 2 * RUN_R) / max(count - 1, 1))
-            for j, v in enumerate(runs[n]):
-                if v is not None:
-                    run_dot(svg, cx + (j - (count - 1) / 2) * gap, axis(v), SERIES[i],
-                            f"{title}, {n}, run {j + 1}: {fmt(v)}")
-
-    bottom = y + (STRIP_H + 94) * math.ceil(len(found) / columns) - 28
-    note = "Dots show runs from first to last, lines show medians. "
-    if paired:
-        note += f"A change is the median of those within each cycle, against {base}. "
-    else:
-        note += f"A change is between medians, against {base}. "
-    note += "Each panel starts at zero with its own scale." if len(found) > 1 else ""
-    lines = textwrap.wrap(note, int(w / text_width(" ", 10)))
-    for k, line in enumerate(lines):
-        svg.text(x, bottom + 18 + 14 * k, line, size=10)
-    return bottom + 8 + 14 * len(lines), [(f[0], f[4], f[5]) for f in found]
 
 
 def callout(svg, x, y, label, dx=24, dy=-24):
