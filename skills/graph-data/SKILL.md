@@ -74,10 +74,32 @@ from it by name, as in `from arriba_charts import Svg, bar_table`:
   to charts, and open one only if they agree. Its
   [AGENTS.md](https://github.com/arriba-tools/charts/blob/main/AGENTS.md) says how.
 
+## Before drawing
+
+- Write down the one sentence the graph has to say, and put it in the title. If it takes two
+  sentences, draw two graphs.
+- Show the thing itself where you can. The signal, the curve or the path is understood at first
+  look, a diagram of quantities worked out from it has to be explained.
+- Draw only what the sentence needs, and leave out the parts that only you know the names of.
+- Label what happens ("cancel", "add up") rather than what the parts are called.
+
+### When a graph is turned down
+
+- Find out whether the look or the idea is at fault. Thin strokes and better colors don't help a
+  graph whose reader asks what it is.
+- Restyle it once. If that version is turned down too, drop the idea and start from another
+  sentence or another kind of picture.
+- Ask two or three others for an idea, each without seeing yours or each other's. Tell them what
+  was turned down, what the reader liked before, and that "no graph" is an answer. When several
+  name the same picture, draw that one.
+- Show one graph at a time, with its sentence. Only when the choice is between looks, put them on
+  one sheet, numbered and at their final size.
+
 ## What every chart has
 
 Every chart has these four things (a heatmap and a `bar_table` swap the axes and the arrow for
-their headings and key, and a chart with no better direction has no arrow):
+their headings and key, a chart with no better direction has no arrow, and a picture of a shape
+can have a reference line in place of the axes):
 
 1. **SVG with light and dark mode.** Build it with `Svg` and colors from the module
    constants, `Svg.finish` adds the dark-mode swap.
@@ -135,6 +157,30 @@ their headings and key, and a chart with no better direction has no arrow):
   first and last points, so where points are dense it takes in a few more.
 - `outline` hides nothing under it, so it can be drawn before or after the data. Its color,
   `OUTLINE`, is kept for outlines and is no series' color.
+
+### Arrows
+
+- End an arrow just short of the mark it points at, or the mark hides its head.
+- Two arrows on the same line hide each other. Draw the lower one wider, or move them apart.
+- Keep arrows drawn over a colored area thin, and in one color that stands out everywhere on it.
+
+### Fitted curves
+
+- Draw no line where there is neither data nor a tested formula, and say in the graph when a curve
+  is fitted.
+- Before you present a fit as a pattern, fit the plainest other curve with as many free numbers,
+  such as a parabola. If it does nearly as well, the pattern only describes the points, and the
+  text has to say so.
+
+## A graph among others
+
+For a graph that joins others in a paper, a report or a page:
+
+- Draw it with their functions, axes, strokes and type sizes from the first version on. A sketch in
+  another style gets judged by its style.
+- A color keeps its meaning through the whole document. Don't give an arrow the color that stands
+  for a series in another graph.
+- Look at it between two of the others, at the size it will have there.
 
 ## Part of a larger range
 
@@ -298,6 +344,9 @@ Then open both images and read the graph as someone who sees nothing else:
   the table on stdout. Check a few values against it.
 - **The graph has a place.** Its reader can tell which part of the data it shows, and panels of the
   same curve look like the same curve (see Part of a larger range).
+- **It works at first look.** Show the image alone, without its caption, to someone who knows
+  nothing of it, such as an agent started for this, and ask what it says. If they can't tell, go back
+  to Before drawing.
 - **The graph is useful.** Say in one sentence what it tells the reader. If you can't, or that
   sentence would do on its own, change the graph or leave it out.
 
