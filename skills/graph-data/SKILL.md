@@ -19,8 +19,8 @@ The `arriba_charts` folder beside this file does the drawing. It is a copy from 
 [charts](https://github.com/arriba-tools/charts), which is where it gets changed. Import everything
 from it by name, as in `from arriba_charts import Svg, bar_table`:
 
-- **Whole charts**, which take one call each: `line_graph`, `dot_table`, `bar_table` and
-  `change_bars`.
+- **Whole charts**, which take one call each: `line_graph`, `dot_table`, `bar_table`,
+  `change_bars` and `waterfall`.
 - **The parts they are drawn with**: palette, dark-mode map, `Svg`, `axes`, `marker`,
   `dodge_markers`, `better_hint`, `better_arrow`, `callout`, `outline`, `legend`, `caption`,
   `bar_path`, `segment`, `heat_cell`, `heat_header`, `heat_key`, `nice_step`, `nice_ticks`,
@@ -219,6 +219,24 @@ use `bar_table`.
   row that rests on very little in the warnings.
 - Order the rows by change or by a property of the inputs, and name the order in the subtitle.
 - Show a failed or missing result by giving its reason in place of the change ("failed").
+
+## Waterfall
+
+Use `waterfall` to show which steps make up a change, such as what each optimization took off the
+startup time between two releases. Each bar begins where the last one ended, between the measured
+start and end. It draws its own key and headings. To show when steps ran, draw a timeline with
+`segment` instead.
+
+- Make the changes one after another and measure after each. Changes measured on their own often
+  don't add up. Say in the subtitle how they were measured.
+- Pass the measured end, never the sum of the steps. What they don't add up to gets a row named
+  "unexplained". When that row is larger than most steps, find out why before showing the graph.
+- Keep the steps in the order they were made, since each change is measured on top of the ones
+  before it.
+- Bars start at zero, so steps of a percent or two are hard to see. Use `change_bars` for those.
+- Name what the whole bars are with `whole="whole startup"`, or the key calls them "total".
+- Show a step without a result by giving its reason in place of the change ("failed"). Its effect
+  then ends up in the next step or in "unexplained", so name it in the warnings.
 
 ## Bars with every run
 
