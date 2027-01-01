@@ -20,7 +20,7 @@ FILL_INK = "#111111"  # Text on a colored fill. It must differ from INK, which d
 # Categorical slots in fixed order, assigned by series position, never cycled.
 # The neutral last slot is for a series of least interest, order inputs so.
 SERIES = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100",
-          "#e87ba4", "#008300", "#4a3aa7", "#e34948", "#a6339a", "#7a7668"]
+          "#e87ba4", "#008300", "#4a3aa7", "#e34948", "#a6339a", "#6e7177"]
 
 # Dark-mode counterparts, the same hues re-stepped for the dark surface.
 # Colors absent here keep their light value in both modes.
@@ -36,7 +36,7 @@ DARK = {
     "#e87ba4": "#d1678f",
     "#4a3aa7": "#7263cf",
     "#a6339a": "#c257b5",
-    "#7a7668": "#948e82",
+    "#6e7177": "#948e82",
 }
 
 SHAPES = ["circle", "square", "diamond", "triangle", "cross", "triangle-down"]
@@ -315,7 +315,7 @@ def heat_stripes():
         for name, color in (("better", HEAT_BETTER), ("worse", HEAT_WORSE))) + "</defs>"
 
 
-def heat_cell(svg, x, y, w, h, change, real, tip, lower_better=True, floor=None):
+def heat_cell(svg, x, y, w, h, change, real, tip, lower_better=True, floor=None, known=False):
     """One heatmap cell holding a percent change, colored only when real.
 
     real says the change is past the noise; the caller decides that and states the
@@ -326,23 +326,35 @@ def heat_cell(svg, x, y, w, h, change, real, tip, lower_better=True, floor=None)
     floor leaves no cell plain: a change that rounds to under that many percent is gray
     and shows a decimal, and a larger one that isn't real is striped. Give heat_key the
     same floor.
+
+    known folds the corner of a real change that an existing issue causes, not the change
+    being measured. Name the issue in heat_key's known.
     """
     better = (change < 0) == lower_better
+    color = HEAT_BETTER if better else HEAT_WORSE
     small = floor is not None and round(abs(change), 1) < floor
     if small:
         real = False
         fill = f'fill="{GRID}"'
     elif real:
         op = next(o for lim, o in HEAT_STEPS if abs(change) >= lim)
-        fill = f'fill="{HEAT_BETTER if better else HEAT_WORSE}" fill-opacity="{op}"'
+        fill = f'fill="{color}" fill-opacity="{op}"'
     elif floor is not None:
         fill = f'fill="url(#heat-{"better" if better else "worse"})"'
     else:
         fill = f'fill="{SURFACE}"'
     # One group holds the tip so hovering the label shows it too
     svg.add(f'<g><title>{esc(tip)}</title>')
-    svg.add(f'<rect x="{x + 1:.1f}" y="{y + 1:.1f}" width="{w - 2}" height="{h - 2}" rx="3" '
-            f'{fill}/>')
+    if known and real:
+        right, bottom, d = x + w - 1, y + h - 1, 9
+        svg.add(f'<path d="M{x + 4:.1f},{y + 1:.1f} H{right - d:.1f} L{right:.1f},{y + 1 + d:.1f} '
+                f'V{bottom - 3:.1f} a3,3 0 0 1 -3,3 H{x + 4:.1f} a3,3 0 0 1 -3,-3 '
+                f'V{y + 4:.1f} a3,3 0 0 1 3,-3 z" {fill}/>')
+        svg.add(f'<path d="M{right - d:.1f},{y + 1:.1f} v{d} h{d} z" fill="{color}" '
+                f'fill-opacity="{min(1, float(op) + 0.42):.2f}"/>')
+    else:
+        svg.add(f'<rect x="{x + 1:.1f}" y="{y + 1:.1f}" width="{w - 2}" height="{h - 2}" rx="3" '
+                f'{fill}/>')
     digits = 1 if small else 0
     label = f"{change:+.{digits}f}%" if round(change, digits) else "0%"
     svg.text(x + w / 2, y + h / 2 + 4, label.replace("-", "\u2212"), size=10,
@@ -372,10 +384,11 @@ def heat_header(svg, x, y, cols, w):
 
 
 def heat_key(svg, right, y, better="faster", worse="slower", plain="within noise",
-             floor=None):
+             floor=None, known=None):
     """Swatches for better, worse and what a plain cell means, right-aligned at right, and
     the opacity steps on the line below. With floor, as in heat_cell, the striped and gray
-    cells take the place of the plain one."""
+    cells take the place of the plain one. known names the issue behind the folded corners,
+    on the line of the opacity steps."""
     # One text run, as in legend, so the swatches stay beside their labels
     run = ""
     for label, color in ((better, HEAT_BETTER), (worse, HEAT_WORSE)):
@@ -394,8 +407,14 @@ def heat_key(svg, right, y, better="faster", worse="slower", plain="within noise
                         f'\u25a0</tspan>')
             run += f'<tspan dx="5" fill="{INK}">{esc(label)}</tspan>'
     svg.add(f'<text x="{right:.1f}" y="{y}" font-size="11" text-anchor="end">{run}</text>')
-    svg.text(right, y + 16, f"stronger color: {HEAT_STEPS[1][0]:.0f}% and "
-             f"{HEAT_STEPS[0][0]:.0f}% or more", size=10, anchor="end")
+    steps = f"stronger color: {HEAT_STEPS[1][0]:.0f}% and {HEAT_STEPS[0][0]:.0f}% or more"
+    if known:
+        svg.add(f'<text x="{right:.1f}" y="{y + 16}" font-size="10" text-anchor="end">'
+                f'<tspan font-size="10" fill="{HEAT_WORSE}" fill-opacity="0.62">\u25e3</tspan>'
+                f'<tspan dx="4" font-size="11" fill="{INK}">{esc(known)}</tspan>'
+                f'<tspan dx="18" fill="{INK_SOFT}">{steps}</tspan></text>')
+    else:
+        svg.text(right, y + 16, steps, size=10, anchor="end")
 
 
 class Axis:

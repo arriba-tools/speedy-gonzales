@@ -8,8 +8,8 @@ import statistics
 import textwrap
 
 from .parts import (GRID, INK, INK_SOFT, SERIES, SHAPES, SURFACE, Axis, axes, bar_path,
-                    better_arrow, better_hint, dodge_markers, esc, fmt_pct, marker, nice_step,
-                    nice_ticks, pct, text_width)
+                    better_arrow, better_hint, dodge_markers, esc, fmt_pct, legend, marker,
+                    nice_step, nice_ticks, pct, text_width)
 
 LABEL_GAP = 28
 
@@ -414,4 +414,94 @@ def change_bars(svg, x, y, w, rows, columns=(), lower_better=True, better="faste
             svg.text(cx, cy + 4, cell, size=11, anchor="end", tabular=True)
     bottom = top + CHANGE_ROW * len(rows)
     svg.line(zero, top, zero, bottom, INK_SOFT)
+    return bottom
+
+
+STEP_ROW = 28
+
+
+def waterfall(svg, x, y, w, start, steps, end, fmt, lower_better=True, better="faster",
+              worse="slower", kind="Step", whole="total"):
+    """How each step took a value from start to end, as bars that begin where the last one ended.
+
+    start and end are (label, value), both measured. steps are (label, change) in the order they
+    were made, the change having the unit of the value, or a text such as "failed" for a step
+    without one. What the steps don't add up to is shown as a step of its own, "unexplained".
+
+    better and worse name the two kinds of step in the key, and whole names the bars of start and
+    end there. kind heads the labels, and fmt formats one value. Percentages are of start, so those
+    of the steps add up to that of end. Draws its own key and headings. Returns the bottom.
+    """
+    first, last = start[1], end[1]
+    rows, at = [(start[0], 0, first, "whole")], first
+    for label, change in steps:
+        if isinstance(change, str):
+            rows.append((label, at, at, change))
+            continue
+        role = "better" if (change < 0) == lower_better else "worse"
+        rows.append((label, at, at + change, role if fmt(abs(change)) != fmt(0) else "same"))
+        at += change
+    gap = abs(last - at)
+    if gap > 1e-9 * abs(first) and fmt(gap) != fmt(0):
+        rows.append(("unexplained", at, last, "unexplained"))
+    rows.append((end[0], 0, last, "whole"))
+    if first <= 0 or min(b for _, _, b, _ in rows) < -1e-9 * first:
+        raise ValueError("bars start at zero, so start must be above it and no total below it")
+
+    colors = {"better": SERIES[0], "worse": SERIES[1], "whole": SERIES[-1],
+              "unexplained": SERIES[-1]}
+    texts, shares = [], []
+    for _, a, b, role in rows:
+        sign = "" if role in ("whole", "same") else "+" if b > a else "-"
+        texts.append(sign + fmt(abs(b - a)) if role in colors or role == "same" else role)
+        shares.append(fmt_pct(100 * ((b - first) if role == "whole" else (b - a)) / first)
+                      if role in colors else "")
+    shares[0] = ""
+    totals = [fmt(max(b, 0)) for _, _, b, _ in rows]
+    heads = [f"vs {start[0]}", "total so far"]
+    label_w = max(text_width(s, 12) for s in [kind] + [row[0] for row in rows]) + 24
+    total_w = max(text_width(s, 11) for s in [heads[1]] + totals) + 20
+    share_w = max(text_width(s, 11) for s in [heads[0]] + shares) + 20
+    # Room for a bar's text past its end
+    pad = max(text_width(t, 11) for t in texts) + 14
+    x0, x1 = x + label_w, x + w - total_w
+    room = x1 - share_w - pad - x0
+    if room < 160:
+        raise ValueError(f"no room for the bars, make w at least {math.ceil(w + 160 - room)}")
+    scale = room / max(b for _, _, b, _ in rows)
+
+    roles = {role for _, _, _, role in rows}
+    legend(svg, x + w, y - 8, [(name, colors[role]) for name, role in
+                               ((better, "better"), (worse, "worse"), (whole, "whole"))
+                               if role in roles], mark="\u25a0")
+    y += 20
+    svg.line(x, y - 12, x + w, y - 12, GRID, 2)
+    svg.text(x, y + 6, kind, size=11)
+    svg.text(x0, y + 6, f"\u2190 {better}" if lower_better else f"{better} \u2192", size=11)
+    for cx, head in zip((x1, x + w), heads):
+        svg.text(cx, y + 6, head, size=11, anchor="end")
+
+    top = y + 16
+    for k, ((label, a, b, role), text, share, total) in enumerate(zip(rows, texts, shares, totals)):
+        cy = top + STEP_ROW * (k + 0.5)
+        svg.line(x, cy + STEP_ROW / 2, x + w, cy + STEP_ROW / 2, GRID)
+        xa, xb = x0 + a * scale, x0 + b * scale
+        if k:
+            px = x0 + rows[k - 1][2] * scale
+            svg.line(px, cy + 8 - STEP_ROW, px, cy + 8, INK_SOFT)
+        color, bold = colors.get(role, INK_SOFT), "bold" if role == "whole" else "normal"
+        if role in colors and abs(xb - xa) >= 0.5:
+            faint = ' fill-opacity="0.35"' if role == "unexplained" else ""
+            svg.add(f'<path transform="translate({xa:.1f} {cy:.1f}) scale({1 if b > a else -1} 1)" '
+                    f'd="{bar_path(0, -8, abs(xb - xa), 16)}" fill="{color}"{faint}>'
+                    f'<title>{esc(f"{label}: {text}")}</title></path>')
+        svg.text(x, cy + 4, label, size=12, weight=bold,
+                 fill=INK_SOFT if role == "unexplained" else INK)
+        svg.text(max(xa, xb) + 7, cy + 4, text, size=11, fill=color, tabular=True,
+                 weight="bold" if role in colors else "normal")
+        svg.text(x1, cy + 4, share, size=11, fill=color, anchor="end", weight=bold, tabular=True)
+        svg.text(x + w, cy + 4, total, size=11, fill=INK if role == "whole" else INK_SOFT,
+                 anchor="end", weight=bold, tabular=True)
+    bottom = top + STEP_ROW * len(rows)
+    svg.line(x0, top, x0, bottom, INK_SOFT)
     return bottom
